@@ -902,8 +902,6 @@
                 renderQuickSearchDropdown();
             }
         }
-        
-        window.updateMatchScore = updateMatchScore;
 
         // Direct opslaan vanuit de autocomplete dropdown (met beide inputs tegelijk)
         function saveQuickDropdownScore(round, index) {
@@ -1974,6 +1972,30 @@
             }, 3200);
         }
 
+        window.updateMatchScore = updateMatchScore;
+        window.saveQuickDropdownScore = saveQuickDropdownScore;
+        
+        window.switchTab = switchTab;
+        window.setQuarterFilter = setQuarterFilter;
+        window.setRoundFilter = setRoundFilter;
+        
+        window.exportJSON = exportJSON;
+        window.importJSON = importJSON;
+        
+        window.openResetModal = openResetModal;
+        window.closeResetModal = closeResetModal;
+        window.confirmReset = confirmReset;
+        
+        window.toggleFocusMode = toggleFocusMode;
+        window.exitFocusMode = exitFocusMode;
+        window.activateFocusForPlayer = activateFocusForPlayer;
+        
+        window.handleQuickSearchInput = handleQuickSearchInput;
+        window.handleQuickSearchFocus = handleQuickSearchFocus;
+        window.clearQuickSearch = clearQuickSearch;
+        
+        window.jumpToMatch = jumpToMatch;
+        
         window.addEventListener('DOMContentLoaded', () => {
             loadState();
             renderAll();
