@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDC World Darts Championship 2027 – Bracket & Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js voor statistieken -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        pdc: {
+                            dark: '#090d16',
+                            card: '#111827',
+                            surface: '#1a2234',
+                            border: '#263248',
+                            emerald: '#10b981',
+                            emeraldDark: '#059669',
+                            gold: '#f59e0b',
+                            goldLight: '#fbbf24'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbars voor de horizontale bracket en dropdowns */
+        .bracket-scroll::-webkit-scrollbar {
+            height: 10px;
+            width: 8px;
+        }
+        .bracket-scroll::-webkit-scrollbar-track {
+            background: #0f172a;
+            border-radius: 6px;
+        }
+        .bracket-scroll::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 6px;
+            border: 2px solid #0f172a;
+        }
+        .bracket-scroll::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Verwijder pijltjes bij number inputs voor strakkere look */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* 3-seconden gele oplicht-animatie bij 'Ga naar wedstrijd' */
+        @keyframes jumpHighlight {
+            0% {
+                box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.95), 0 0 25px 6px rgba(250, 204, 21, 0.45);
+                border-color: #facc15;
+                background-color: rgba(250, 204, 21, 0.12);
+            }
+            70% {
+                box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.85), 0 0 20px 4px rgba(250, 204, 21, 0.3);
+                border-color: #facc15;
+                background-color: rgba(250, 204, 21, 0.08);
+            }
+            100% {
+                box-shadow: none;
+            }
+        }
+        .match-jump-highlight {
+            animation: jumpHighlight 3s ease-out forwards;
+            border-color: #facc15 !important;
+        }
+
+        /* Subtiele gradient header */
+        .hero-gradient {
+            background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.14), transparent 45%),
+                        radial-gradient(circle at top left, rgba(245, 158, 11, 0.10), transparent 40%),
+                        #0d1322;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- Notificatie Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Reset Bevestiging Modal -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-amber-400 mb-3">
+                <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <h3 class="text-lg font-bold text-white">Bracket resetten?</h3>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-6">
+                Weet je zeker dat je al je zelf ingevulde uitslagen wilt wissen en terug wilt keren naar de officiële tussenstand van <strong>12 december 2026</strong>?
+            </p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">
+                    Annuleren
+                </button>
+                <button onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold shadow-lg shadow-rose-900/30 transition">
+                    Ja, reset schema
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigatie & Hero Header -->
+    <header class="hero-gradient border-b border-slate-800 sticky top-0 z-40 backdrop-blur-md">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+                <!-- Titel & Branding -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50 border border-emerald-400/30 shrink-0">
+                        <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <circle cx="12" cy="12" r="6"/>
+                            <circle cx="12" cy="12" r="2"/>
+                            <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                                PDC World Darts Championship <span class="text-emerald-400">2027</span>
+                            </h1>
+                            <span class="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                Alexandra Palace
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            11 dec 2026 – 3 jan 2027 • 128 Spelers • Snelzoek & Focus-modus
+                        </p>
+                    </div>
+                </div>
+
+                <!-- GLOBAL AUTOCOMPLETE SNELZOEKBALK + FOCUS-MODUS SCHAKELAAR -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 max-w-2xl lg:mx-4">
+                    <div id="quick-search-wrapper" class="relative flex-1">
+                        <div class="relative flex items-center">
+                            <svg class="w-4 h-4 text-emerald-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                            <input
+                                type="text"
+                                id="global-player-search"
+                                autocomplete="off"
+                                oninput="handleQuickSearchInput(this.value)"
+                                onfocus="handleQuickSearchFocus()"
+                                placeholder="Snelzoek speler & vul direct score in (bijv. 'gerwen' of 'littler')..."
+                                class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-950/95 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition shadow-inner">
+                            <button
+                                id="quick-search-clear"
+                                onclick="clearQuickSearch()"
+                                class="hidden absolute right-2.5 p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                                title="Zoekopdracht wissen">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- AUTOCOMPLETE DROPDOWN MET DIRECTE SCORE-INVOER -->
+                        <div id="quick-search-dropdown" class="hidden absolute left-0 right-0 mt-2 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl shadow-black/80 z-50 overflow-hidden max-h-[72vh] flex flex-col">
+                            <!-- Dropdown Header -->
+                            <div id="dropdown-header" class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-xs">
+                                <span id="dropdown-status-text" class="text-slate-300 font-medium">Gevonden wedstrijden</span>
+                                <span class="text-[11px] text-slate-400">Vul sets in & druk op <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 font-mono">Enter</kbd></span>
+                            </div>
+                            <!-- Dropdown Lijst -->
+                            <div id="dropdown-results-list" class="overflow-y-auto bracket-scroll divide-y divide-slate-800/80">
+                                <!-- Dynamisch gevuld door JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FOCUS-MODUS TOGGLE KNOP -->
+                    <button
+                        id="focus-mode-btn"
+                        onclick="toggleFocusMode()"
+                        disabled
+                        title="Selecteer eerst een speler in de zoekbalk om zijn route van R1 t/m Finale te isoleren"
+                        class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-400/60 hover:text-amber-300">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                        <span id="focus-mode-label">Toon alleen pad van speler</span>
+                    </button>
+                </div>
+
+                <!-- Actieknoppen (Opslaan, JSON Export/Import, Reset) -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div id="save-indicator" class="hidden xl:flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 rounded-xl">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Auto-opgeslagen</span>
+                    </div>
+
+                    <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Download bracket als JSON bestand">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>Export</span>
+                    </button>
+
+                    <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer" title="Laad eerder opgeslagen JSON bestand">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                        <span>Import</span>
+                        <input type="file" id="import-file" accept=".json" class="hidden" onchange="importJSON(event)">
+                    </label>
+
+                    <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-xs font-medium text-rose-200 transition" title="Herstel naar actuele tussenstand van 12 dec">
+                        <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab Navigatie -->
+            <div class="flex items-center gap-2 mt-3.5 pt-3 border-t border-slate-800/80 overflow-x-auto">
+                <button id="tab-btn-bracket" onclick="switchTab('bracket')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 transition whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/>
+                    </svg>
+                    <span>Toernooi Bracket</span>
+                </button>
+
+                <button id="tab-btn-dashboard" onclick="switchTab('dashboard')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                    <span>Statistieken Dashboard</span>
+                    <span id="badge-played-count" class="px-1.5 py-0.5 text-[11px] rounded-md bg-slate-700 text-emerald-400 font-mono">10/127</span>
+                </button>
+
+                <button id="tab-btn-dutch" onclick="switchTab('dutch')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
+                    <span class="text-base leading-none">🇳🇱</span>
+                    <span>Team Nederland (18)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: INTERACTIEVE 128-SPELERS BRACKET                   -->
+        <!-- ========================================================= -->
+        <section id="view-bracket" class="space-y-4">
+            <!-- Actieve Focus-modus Banner (alleen zichtbaar in focus-modus) -->
+            <div id="focus-banner" class="hidden bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-slate-900 border border-amber-500/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-amber-400">Focus-modus Actief</div>
+                        <div class="text-sm text-white">
+                            Je bekijkt nu uitsluitend de route van <strong id="focus-player-display" class="text-amber-300">-</strong> van Ronde 1 t/m de Finale.
+                        </div>
+                    </div>
+                </div>
+                <button onclick="exitFocusMode()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition self-start sm:self-auto">
+                    Terug naar volledig schema
+                </button>
+            </div>
+
+            <!-- Filterbalk: Kwart-filters & Ronde-filters -->
+            <div id="standard-filter-bar" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <!-- Kwart Filter Pills -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1.5">Kwart:</span>
+                    <button onclick="setQuarterFilter('all')" data-qfilter="all" class="qfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950 transition">
+                        Alle kwarten (128)
+                    </button>
+                    <button onclick="setQuarterFilter('1')" data-qfilter="1" class="qfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                        Kwart 1 (Littler)
+                    </button>
+                    <button onclick="setQuarterFilter('2')" data-qfilter="2" class="qfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                        Kwart 2 (Humphries)
+                    </button>
+                    <button onclick="setQuarterFilter('3')" data-qfilter="3" class="qfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                        Kwart 3 (Van Veen)
+                    </button>
+                    <button onclick="setQuarterFilter('4')" data-qfilter="4" class="qfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                        Kwart 4 (Price / MvG)
+                    </button>
+                </div>
+
+                <!-- Ronde Filter Pills -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1.5">Startronde:</span>
+                    <button onclick="setRoundFilter(1)" data-rfilter="1" class="rfilter-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 text-white border border-slate-600 transition">
+                        Vanaf R1
+                    </button>
+                    <button onclick="setRoundFilter(2)" data-rfilter="2" class="rfilter-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/70 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition">
+                        Vanaf R2
+                    </button>
+                    <button onclick="setRoundFilter(3)" data-rfilter="3" class="rfilter-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/70 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition">
+                        Vanaf R3
+                    </button>
+                    <button onclick="setRoundFilter(4)" data-rfilter="4" class="rfilter-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/70 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition">
+                        Laatste 16+
+                    </button>
+                    <button onclick="setRoundFilter(5)" data-rfilter="5" class="rfilter-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/70 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition">
+                        Kwartfinales+
+                    </button>
+                </div>
+            </div>
+
+            <!-- Horizontaal Scrollbare Bracket Container -->
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div id="bracket-container" class="bracket-scroll overflow-x-auto pb-4">
+                    <!-- Wordt dynamisch opgebouwd door JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: LIVE STATISTIEKEN & ANALYTICS DASHBOARD            -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="hidden space-y-6">
+            <!-- KPI Kaarten -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <!-- KPI 1: Voortgang -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Toernooi Voortgang</span>
+                        <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpi-matches-played" class="text-3xl font-extrabold text-white font-mono">0 / 127</span>
+                        <span id="kpi-matches-pct" class="text-xs font-semibold text-emerald-400">(0%)</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-800 rounded-full mt-3 overflow-hidden">
+                        <div id="kpi-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Totaal Gespeelde Sets -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Totaal Gespeelde Sets</span>
+                        <span class="p-2 rounded-xl bg-blue-500/10 text-blue-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpi-total-sets" class="text-3xl font-extrabold text-white font-mono">0</span>
+                        <span id="kpi-avg-sets" class="text-xs text-slate-400">gem. 0.0 per duel</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-3" id="kpi-whitewashes">0 whitewashes (3-0 / 4-0)</p>
+                </div>
+
+                <!-- KPI 3: Uitgeschakelde Seeds -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Geplaatste Spelers Uit</span>
+                        <span class="p-2 rounded-xl bg-rose-500/10 text-rose-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpi-seeds-out" class="text-3xl font-extrabold text-white font-mono">0 / 32</span>
+                        <span id="kpi-seeds-left" class="text-xs font-semibold text-amber-400">32 nog actief</span>
+                    </div>
+                    <p id="kpi-highest-seed-out" class="text-xs text-slate-400 mt-3 truncate">Hoogste uitgeschakeld: -</p>
+                </div>
+
+                <!-- KPI 4: Grootste Stunt -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Grootste Stunt (Upset)</span>
+                        <span class="p-2 rounded-xl bg-amber-500/10 text-amber-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div id="kpi-biggest-upset-title" class="text-base font-bold text-amber-400 truncate mt-1">
+                        Nog geen upsets
+                    </div>
+                    <p id="kpi-biggest-upset-sub" class="text-xs text-slate-400 mt-2 truncate">
+                        Vul uitslagen in om verrassingen te volgen
+                    </p>
+                </div>
+            </div>
+
+            <!-- Grafieken Rij -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Chart 1: Top 32 Seeds Status per Kwart -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col">
+                    <h3 class="text-sm font-bold text-white mb-1">Top-32 Geplaatste Spelers per Kwart</h3>
+                    <p class="text-xs text-slate-400 mb-4">Aantal overgebleven vs. uitgeschakelde seeds</p>
+                    <div class="relative flex-1 min-h-[240px]">
+                        <canvas id="chart-seeds-quarter"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Nationaliteiten Overzicht -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col">
+                    <h3 class="text-sm font-bold text-white mb-1">Deelnemers & Overlevers per Land</h3>
+                    <p class="text-xs text-slate-400 mb-4">Top 7 landen op het WK Darts 2027</p>
+                    <div class="relative flex-1 min-h-[240px]">
+                        <canvas id="chart-countries"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Uitslagenverdeling -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col">
+                    <h3 class="text-sm font-bold text-white mb-1">Uitslagenverdeling (Setstanden)</h3>
+                    <p class="text-xs text-slate-400 mb-4">Verhouding ruime zeges vs. beslissende sets</p>
+                    <div class="relative flex-1 min-h-[240px]">
+                        <canvas id="chart-score-dist"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recente Uitslagen & Grootste Verrassingen Tabel -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Verrassingen (Upsets) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Grootste Verrassingen (Seed Upsets)</h3>
+                            <p class="text-xs text-slate-400">Wedstrijden waarin een ongeplaatste of lager geplaatste speler won</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-semibold">Live</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                                    <th class="py-2.5 px-3">Ronde</th>
+                                    <th class="py-2.5 px-3">Winnaar</th>
+                                    <th class="py-2.5 px-3 text-center">Uitslag</th>
+                                    <th class="py-2.5 px-3">Uitgeschakelde Seed</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-upsets" class="divide-y divide-slate-800/60 text-xs">
+                                <!-- Dynamisch gevuld -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Alle Voltooide Wedstrijden -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Voltooide Wedstrijden</h3>
+                            <p class="text-xs text-slate-400">Overzicht van alle gespeelde partijen in het schema</p>
+                        </div>
+                        <span id="completed-table-badge" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-mono font-semibold">0 duels</span>
+                    </div>
+                    <div class="overflow-y-auto max-h-[320px] bracket-scroll">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 bg-slate-900">
+                                <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                                    <th class="py-2.5 px-3">Ronde</th>
+                                    <th class="py-2.5 px-3">Speler 1</th>
+                                    <th class="py-2.5 px-3 text-center">Sets</th>
+                                    <th class="py-2.5 px-3">Speler 2</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-completed" class="divide-y divide-slate-800/60 text-xs">
+                                <!-- Dynamisch gevuld -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: NEDERLANDSE DEELNEMERS TRACKER                     -->
+        <!-- ========================================================= -->
+        <section id="view-dutch" class="hidden space-y-6">
+            <div class="bg-gradient-to-r from-orange-950/50 via-slate-900 to-slate-900 border border-orange-500/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-2xl shrink-0">
+                        🇳🇱
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Team Nederland – WK Darts 2027</h2>
+                        <p class="text-xs text-slate-300 mt-0.5">
+                            Klik op een speler om direct zijn route in de bracket te openen en scores in te vullen.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2 text-center">
+                        <div id="nl-active-count" class="text-xl font-extrabold text-emerald-400 font-mono">0</div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Nog Actief</div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2 text-center">
+                        <div id="nl-eliminated-count" class="text-xl font-extrabold text-rose-400 font-mono">0</div>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Uitgeschakeld</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid met 18 Nederlandse spelers -->
+            <div id="dutch-players-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Dynamisch gevuld -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/60 py-4 px-6 mt-auto">
+        <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>PDC World Darts Championship 2027 • Interactief Bracket & Analytics Dashboard</div>
+            <div>Gegevens worden automatisch opgeslagen in je browser (LocalStorage)</div>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. DATA & CONFIGURATIE (PDC WK DARTS 2027 - VOLLEDIGE 64 R1 WEDSTRIJDEN)
+        // =========================================================================
+        const STORAGE_KEY = 'pdc_wk_darts_2027_bracket_v2';
+
+        const ROUNDS_META = [
+            { round: 1, name: 'Ronde 1', short: 'R1', format: 'Best of 5 sets', setsToWin: 3, matchCount: 64 },
+            { round: 2, name: 'Ronde 2', short: 'R2', format: 'Best of 5 sets', setsToWin: 3, matchCount: 32 },
+            { round: 3, name: 'Ronde 3', short: 'R3', format: 'Best of 7 sets', setsToWin: 4, matchCount: 16 },
+            { round: 4, name: 'Laatste 16', short: 'L16', format: 'Best of 7 sets', setsToWin: 4, matchCount: 8 },
+            { round: 5, name: 'Kwartfinale', short: 'KF', format: 'Best of 9 sets', setsToWin: 5, matchCount: 4 },
+            { round: 6, name: 'Halve Finale', short: 'HF', format: 'Best of 11 sets', setsToWin: 6, matchCount: 2 },
+            { round: 7, name: 'Finale', short: 'FIN', format: 'Best of 13 sets', setsToWin: 7, matchCount: 1 }
+        ];
+
+        const COUNTRY_INFO = {
+            'ENG': { flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', name: 'Engeland' },
+            'NED': { flag: '🇳🇱', name: 'Nederland' },
+            'WAL': { flag: '🏴󠁧󠁢󠁷󠁬󠁳󠁿', name: 'Wales' },
+            'SCO': { flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', name: 'Schotland' },
+            'GER': { flag: '🇩🇪', name: 'Duitsland' },
+            'NIR': { flag: '🇬🇧', name: 'Noord-Ierland' },
+            'IRL': { flag: '🇮🇪', name: 'Ierland' },
+            'BEL': { flag: '🇧🇪', name: 'België' },
+            'POL': { flag: '🇵🇱', name: 'Polen' },
+            'AUS': { flag: '🇦🇺', name: 'Australië' },
+            'AUT': { flag: '🇦🇹', name: 'Oostenrijk' },
+            'LAT': { flag: '🇱🇻', name: 'Letland' },
+            'LTU': { flag: '🇱🇹', name: 'Litouwen' },
+            'CZE': { flag: '🇨🇿', name: 'Tsjechië' },
+            'ESP': { flag: '🇪🇸', name: 'Spanje' },
+            'SWE': { flag: '🇸🇪', name: 'Zweden' },
+            'USA': { flag: '🇺🇸', name: 'Verenigde Staten' },
+            'CAN': { flag: '🇨🇦', name: 'Canada' },
+            'JPN': { flag: '🇯🇵', name: 'Japan' },
+            'CHN': { flag: '🇨🇳', name: 'China' },
+            'IND': { flag: '🇮🇳', name: 'India' },
+            'PHI': { flag: '🇵🇭', name: 'Filipijnen' },
+            'MAC': { flag: '🇲🇴', name: 'Macau' },
+            'HKG': { flag: '🇭🇰', name: 'Hongkong' },
+            'POR': { flag: '🇵🇹', name: 'Portugal' },
+            'TUR': { flag: '🇹🇷', name: 'Turkije' },
+            'HUN': { flag: '🇭🇺', name: 'Hongarije' },
+            'NOR': { flag: '🇳🇴', name: 'Noorwegen' },
+            'ARG': { flag: '🇦🇷', name: 'Argentinië' },
+            'NZL': { flag: '🇳🇿', name: 'Nieuw-Zeeland' },
+            'KEN': { flag: '🇰🇪', name: 'Kenia' },
+            'RSA': { flag: '🇿🇦', name: 'Zuid-Afrika' }
+        };
+
+        // Exacte 64 Ronde 1 wedstrijden + tussenstand t/m 12 december 2026
+        const INITIAL_R1_MATCHES = [
+            // KWART 1 - SECTIE 1
+            { q: 1, s: 1, p1: { name: "Luke Littler", seed: 1, country: "ENG" }, p2: { name: "Christian Kist", seed: null, country: "NED" }, s1: 3, s2: 0 },
+            { q: 1, s: 1, p1: { name: "Maik Kuivenhoven", seed: null, country: "NED" }, p2: { name: "Adam Sevada", seed: null, country: "USA" }, s1: 2, s2: 3 },
+            { q: 1, s: 1, p1: { name: "Joe Cullen", seed: 32, country: "ENG" }, p2: { name: "Tommy Morris", seed: null, country: "ENG" }, s1: 3, s2: 1 },
+            { q: 1, s: 1, p1: { name: "Scott Williams", seed: null, country: "ENG" }, p2: { name: "Jeffrey de Zwaan", seed: null, country: "NED" }, s1: 3, s2: 0 },
+            { q: 1, s: 1, p1: { name: "Chris Dobey", seed: 16, country: "ENG" }, p2: { name: "Cor Dekker", seed: null, country: "NOR" }, s1: null, s2: null },
+            { q: 1, s: 1, p1: { name: "Ian White", seed: null, country: "ENG" }, p2: { name: "Kam Weng Cheng", seed: null, country: "MAC" }, s1: null, s2: null },
+            { q: 1, s: 1, p1: { name: "Kevin Doets", seed: 17, country: "NED" }, p2: { name: "Dawid Herberg", seed: null, country: "POL" }, s1: null, s2: null },
+            { q: 1, s: 1, p1: { name: "Connor Scutt", seed: null, country: "ENG" }, p2: { name: "Carl Wilson", seed: null, country: "ENG" }, s1: null, s2: null },
+
+            // KWART 1 - SECTIE 2
+            { q: 1, s: 2, p1: { name: "James Wade", seed: 8, country: "ENG" }, p2: { name: "Beau Greaves", seed: null, country: "ENG" }, s1: 0, s2: 3 },
+            { q: 1, s: 2, p1: { name: "Gabriel Clemens", seed: null, country: "GER" }, p2: { name: "Mal Cuming", seed: null, country: "AUS" }, s1: null, s2: null },
+            { q: 1, s: 2, p1: { name: "Cameron Menzies", seed: 25, country: "SCO" }, p2: { name: "Jack Drayton", seed: null, country: "ENG" }, s1: 0, s2: 3 },
+            { q: 1, s: 2, p1: { name: "Jeffrey de Graaf", seed: null, country: "SWE" }, p2: { name: "David Fidler", seed: null, country: "CZE" }, s1: 3, s2: 0 },
+            { q: 1, s: 2, p1: { name: "Nathan Aspinall", seed: 9, country: "ENG" }, p2: { name: "Jimmy van Schie", seed: null, country: "NED" }, s1: null, s2: null },
+            { q: 1, s: 2, p1: { name: "Callan Rydz", seed: null, country: "ENG" }, p2: { name: "Kaya Baysal", seed: null, country: "TUR" }, s1: 3, s2: 0 },
+            { q: 1, s: 2, p1: { name: "Rob Cross", seed: 24, country: "ENG" }, p2: { name: "Derek Coulson", seed: null, country: "WAL" }, s1: null, s2: null },
+            { q: 1, s: 2, p1: { name: "Ricardo Pietreczko", seed: null, country: "GER" }, p2: { name: "Daniel Klose", seed: null, country: "GER" }, s1: null, s2: null },
+
+            // KWART 2 - SECTIE 3
+            { q: 2, s: 3, p1: { name: "Luke Humphries", seed: 4, country: "ENG" }, p2: { name: "Owen Bates", seed: null, country: "ENG" }, s1: null, s2: null },
+            { q: 2, s: 3, p1: { name: "Bradley Brooks", seed: null, country: "ENG" }, p2: { name: "Paul Krohne", seed: null, country: "GER" }, s1: null, s2: null },
+            { q: 2, s: 3, p1: { name: "William O'Connor", seed: 29, country: "IRL" }, p2: { name: "Lihao Wen", seed: null, country: "CHN" }, s1: null, s2: null },
+            { q: 2, s: 3, p1: { name: "Ritchie Edhouse", seed: null, country: "ENG" }, p2: { name: "Darius Labanauskas", seed: null, country: "LTU" }, s1: null, s2: null },
+            { q: 2, s: 3, p1: { name: "Josh Rock", seed: 13, country: "NIR" }, p2: { name: "Adam Gawlas", seed: null, country: "CZE" }, s1: null, s2: null },
+            { q: 2, s: 3, p1: { name: "James Hurrell", seed: null, country: "ENG" }, p2: { name: "Charlie Manby", seed: null, country: "ENG" }, s1: null, s2: null },
+            { q: 2, s: 3, p1: { name: "Jermaine Wattimena", seed: 20, country: "NED" }, p2: { name: "Jesús Salate", seed: null, country: "ARG" }, s1: null, s2: null },
+            { q: 2, s: 3, p1: { name: "Ricky Evans", seed: null, country: "ENG" }, p2: { name: "Darryl Pilgrim", seed: null, country: "ENG" }, s1: null, s2: null },
+
+            // KWART 2 - SECTIE 4
+            { q: 2, s: 4, p1: { name: "Jonny Clayton", seed: 5, country: "WAL" }, p2: { name: "Joe Hunt", seed: null, country: "ENG" }, s1: null, s2: null },
+            { q: 2, s: 4, p1: { name: "Cristo Reyes", seed: null, country: "ESP" }, p2: { name: "Archie Self", seed: null, country: "ENG" }, s1: null, s2: null },
+            { q: 2, s: 4, p1: { name: "Andrew Gilding", seed: 28, country: "ENG" }, p2: { name: "Lok-Yin Lee", seed: null, country: "HKG" }, s1: null, s2: null },
+            { q: 2, s: 4, p1: { name: "Kim Huybrechts", seed: null, country: "BEL" }, p2: { name: "Haruki Muramatsu", seed: null, country: "JPN" }, s1: null, s2: null },
+            { q: 2, s: 4, p1: { name: "Martin Schindler", seed: 12, country: "GER" }, p2: { name: "Mario Vandenbogaerde", seed: null, country: "BEL" }, s1: null, s2: null },
+            { q: 2, s: 4, p1: { name: "Karel Sedláček", seed: null, country: "CZE" }, p2: { name: "David Munyua", seed: null, country: "KEN" }, s1: null, s2: null },
+            { q: 2, s: 4, p1: { name: "Krzysztof Ratajski", seed: 21, country: "POL" }, p2: { name: "Jim Long", seed: null, country: "CAN" }, s1: null, s2: null },
+            { q: 2, s: 4, p1: { name: "Sebastian Białecki", seed: null, country: "POL" }, p2: { name: "Christian Perez", seed: null, country: "PHI" }, s1: null, s2: null },
+
+            // KWART 3 - SECTIE 5
+            { q: 3, s: 5, p1: { name: "Gian van Veen", seed: 2, country: "NED" }, p2: { name: "Fred Krueger", seed: null, country: "USA" }, s1: null, s2: null },
+            { q: 3, s: 5, p1: { name: "Peter Wright", seed: null, country: "SCO" }, p2: { name: "Henry Coates", seed: null, country: "ENG" }, s1: null, s2: null },
+            { q: 3, s: 5, p1: { name: "Daryl Gurney", seed: 31, country: "NIR" }, p2: { name: "András Borbély", seed: null, country: "HUN" }, s1: null, s2: null },
+            { q: 3, s: 5, p1: { name: "Mensur Suljović", seed: null, country: "AUT" }, p2: { name: "Stef Kosters", seed: null, country: "NED" }, s1: null, s2: null },
+            { q: 3, s: 5, p1: { name: "Danny Noppert", seed: 15, country: "NED" }, p2: { name: "Brayden Hall", seed: null, country: "CAN" }, s1: null, s2: null },
+            { q: 3, s: 5, p1: { name: "Justin Hood", seed: null, country: "ENG" }, p2: { name: "Daniel Larsson", seed: null, country: "SWE" }, s1: null, s2: null },
+            { q: 3, s: 5, p1: { name: "Gary Anderson", seed: 18, country: "SCO" }, p2: { name: "Jurjen van der Velde", seed: null, country: "NED" }, s1: null, s2: null },
+            { q: 3, s: 5, p1: { name: "Michael Smith", seed: null, country: "ENG" }, p2: { name: "Brody Klinge", seed: null, country: "AUS" }, s1: null, s2: null },
+
+            // KWART 3 - SECTIE 6
+            { q: 3, s: 6, p1: { name: "Ross Smith", seed: 7, country: "ENG" }, p2: { name: "Rusty-Jake Rodriguez", seed: null, country: "AUT" }, s1: null, s2: null },
+            { q: 3, s: 6, p1: { name: "Robert Owen", seed: null, country: "WAL" }, p2: { name: "David Cameron", seed: null, country: "CAN" }, s1: null, s2: null },
+            { q: 3, s: 6, p1: { name: "Niels Zonneveld", seed: 26, country: "NED" }, p2: { name: "Gary Mawson", seed: null, country: "USA" }, s1: 3, s2: 0 },
+            { q: 3, s: 6, p1: { name: "Madars Razma", seed: null, country: "LAT" }, p2: { name: "Paolo Nebrida", seed: null, country: "PHI" }, s1: null, s2: null },
+            { q: 3, s: 6, p1: { name: "Stephen Bunting", seed: 10, country: "ENG" }, p2: { name: "Motomu Sakai", seed: null, country: "JPN" }, s1: null, s2: null },
+            { q: 3, s: 6, p1: { name: "Lukas Wenig", seed: null, country: "GER" }, p2: { name: "Vicky Pruim", seed: null, country: "SWE" }, s1: null, s2: null },
+            { q: 3, s: 6, p1: { name: "Dirk van Duijvenbode", seed: 23, country: "NED" }, p2: { name: "Rudie van Staden", seed: null, country: "RSA" }, s1: null, s2: null },
+            { q: 3, s: 6, p1: { name: "Raymond van Barneveld", seed: null, country: "NED" }, p2: { name: "Gemma Hayter", seed: null, country: "ENG" }, s1: null, s2: null },
+
+            // KWART 4 - SECTIE 7
+            { q: 4, s: 7, p1: { name: "Gerwyn Price", seed: 3, country: "WAL" }, p2: { name: "Raymond Smith", seed: null, country: "AUS" }, s1: null, s2: null },
+            { q: 4, s: 7, p1: { name: "Alan Soutar", seed: null, country: "SCO" }, p2: { name: "Alexander Merkx", seed: null, country: "NED" }, s1: null, s2: null },
+            { q: 4, s: 7, p1: { name: "Niko Springer", seed: 30, country: "GER" }, p2: { name: "Tom Bissell", seed: null, country: "ENG" }, s1: null, s2: null },
+            { q: 4, s: 7, p1: { name: "Brendan Dolan", seed: null, country: "NIR" }, p2: { name: "Ryuta Arihara", seed: null, country: "JPN" }, s1: null, s2: null },
+            { q: 4, s: 7, p1: { name: "Ryan Searle", seed: 14, country: "ENG" }, p2: { name: "Tom Sykes", seed: null, country: "ENG" }, s1: null, s2: null },
+            { q: 4, s: 7, p1: { name: "Michael Mansell", seed: null, country: "IRL" }, p2: { name: "Cameron Crabtree", seed: null, country: "ENG" }, s1: null, s2: null },
+            { q: 4, s: 7, p1: { name: "Luke Woodhouse", seed: 19, country: "ENG" }, p2: { name: "Ben Robb", seed: null, country: "NZL" }, s1: null, s2: null },
+            { q: 4, s: 7, p1: { name: "Richard Veenstra", seed: null, country: "NED" }, p2: { name: "Man Lok Leung", seed: null, country: "HKG" }, s1: null, s2: null },
+
+            // KWART 4 - SECTIE 8
+            { q: 4, s: 8, p1: { name: "Michael van Gerwen", seed: 6, country: "NED" }, p2: { name: "José Marques", seed: null, country: "POR" }, s1: null, s2: null },
+            { q: 4, s: 8, p1: { name: "Keane Barry", seed: null, country: "IRL" }, p2: { name: "Fallon Sherrock", seed: null, country: "ENG" }, s1: null, s2: null },
+            { q: 4, s: 8, p1: { name: "Ryan Joyce", seed: 27, country: "ENG" }, p2: { name: "Leon Weber", seed: null, country: "GER" }, s1: null, s2: null },
+            { q: 4, s: 8, p1: { name: "Mike De Decker", seed: null, country: "BEL" }, p2: { name: "Nitin Kumar", seed: null, country: "IND" }, s1: null, s2: null },
+            { q: 4, s: 8, p1: { name: "Wessel Nijman", seed: 11, country: "NED" }, p2: { name: "Jamai van den Herik", seed: null, country: "NED" }, s1: 3, s2: 2 },
+            { q: 4, s: 8, p1: { name: "Max Hopp", seed: null, country: "GER" }, p2: { name: "Greg Ritchie", seed: null, country: "SCO" }, s1: 3, s2: 2 },
+            { q: 4, s: 8, p1: { name: "Damon Heta", seed: 22, country: "AUS" }, p2: { name: "Anton Östlund", seed: null, country: "SWE" }, s1: null, s2: null },
+            { q: 4, s: 8, p1: { name: "Dave Chisnall", seed: null, country: "ENG" }, p2: { name: "Lisa Ashton", seed: null, country: "ENG" }, s1: null, s2: null }
+        ];
+
+        // =========================================================================
+        // 2. APPLICATIE STATE & DOORSTROOM-ENGINE
+        // =========================================================================
+        let state = {
+            scores: {},
+            quarterFilter: 'all',
+            roundFilter: 1,
+            activeTab: 'bracket',
+            // Zoek & Focus state
+            searchQuery: '',
+            selectedPlayerName: null, // Exacte naam voor focus-modus
+            focusMode: false
+        };
+
+        let charts = {
+            seedsQuarter: null,
+            countries: null,
+            scoreDist: null
+        };
+
+        function createInitialScores() {
+            const scores = {};
+            for (let r = 1; r <= 7; r++) {
+                scores[r] = [];
+                const count = ROUNDS_META[r - 1].matchCount;
+                for (let i = 0; i < count; i++) {
+                    if (r === 1) {
+                        scores[r].push({
+                            s1: INITIAL_R1_MATCHES[i].s1,
+                            s2: INITIAL_R1_MATCHES[i].s2
+                        });
+                    } else {
+                        scores[r].push({ s1: null, s2: null });
+                    }
+                }
+            }
+            return scores;
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.scores && parsed.scores[1] && parsed.scores[1].length === 64) {
+                        state.scores = parsed.scores;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('Kon opgeslagen bracket niet laden:', e);
+            }
+            state.scores = createInitialScores();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ scores: state.scores }));
+                const ind = document.getElementById('save-indicator');
+                if (ind) {
+                    ind.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Opgeslagen</span>`;
+                }
+            } catch (e) {
+                console.warn('Kon niet opslaan in LocalStorage:', e);
+            }
+        }
+
+        function computeTournamentTree() {
+            const tree = {};
+
+            for (let r = 1; r <= 7; r++) {
+                const meta = ROUNDS_META[r - 1];
+                tree[r] = [];
+
+                for (let i = 0; i < meta.matchCount; i++) {
+                    let p1 = null;
+                    let p2 = null;
+                    let quarter = 1;
+
+                    if (r === 1) {
+                        p1 = INITIAL_R1_MATCHES[i].p1;
+                        p2 = INITIAL_R1_MATCHES[i].p2;
+                        quarter = INITIAL_R1_MATCHES[i].q;
+                    } else {
+                        const prevMatch1 = tree[r - 1][i * 2];
+                        const prevMatch2 = tree[r - 1][i * 2 + 1];
+                        p1 = prevMatch1 ? prevMatch1.winner : null;
+                        p2 = prevMatch2 ? prevMatch2.winner : null;
+                        if (r <= 5) {
+                            const matchesPerQuarter = meta.matchCount / 4;
+                            quarter = Math.floor(i / matchesPerQuarter) + 1;
+                        } else {
+                            quarter = 0;
+                        }
+                    }
+
+                    const scoreObj = state.scores[r][i] || { s1: null, s2: null };
+                    const s1 = p1 ? scoreObj.s1 : null;
+                    const s2 = p2 ? scoreObj.s2 : null;
+
+                    let winner = null;
+                    let loser = null;
+                    let isCompleted = false;
+
+                    if (p1 && p2 && s1 !== null && s2 !== null) {
+                        if (s1 === meta.setsToWin && s2 < meta.setsToWin) {
+                            winner = p1;
+                            loser = p2;
+                            isCompleted = true;
+                        } else if (s2 === meta.setsToWin && s1 < meta.setsToWin) {
+                            winner = p2;
+                            loser = p1;
+                            isCompleted = true;
+                        }
+                    }
+
+                    tree[r].push({
+                        id: `match-r${r}-i${i}`,
+                        round: r,
+                        index: i,
+                        quarter,
+                        setsToWin: meta.setsToWin,
+                        p1,
+                        p2,
+                        s1,
+                        s2,
+                        winner,
+                        loser,
+                        isCompleted
+                    });
+                }
+            }
+
+            return tree;
+        }
+
+        function updateMatchScore(round, index, playerNum, rawValue, skipDropdownRefresh = false) {
+            const meta = ROUNDS_META[round - 1];
+            let val = rawValue === '' ? null : parseInt(rawValue, 10);
+
+            if (val !== null) {
+                if (isNaN(val) || val < 0) val = 0;
+                if (val > meta.setsToWin) val = meta.setsToWin;
+            }
+
+            if (playerNum === 1) {
+                state.scores[round][index].s1 = val;
+                if (val === meta.setsToWin && state.scores[round][index].s2 === null) {
+                    state.scores[round][index].s2 = 0;
+                }
+                if (val === meta.setsToWin && state.scores[round][index].s2 === meta.setsToWin) {
+                    state.scores[round][index].s2 = meta.setsToWin - 1;
+                }
+            } else {
+                state.scores[round][index].s2 = val;
+                if (val === meta.setsToWin && state.scores[round][index].s1 === null) {
+                    state.scores[round][index].s1 = 0;
+                }
+                if (val === meta.setsToWin && state.scores[round][index].s1 === meta.setsToWin) {
+                    state.scores[round][index].s1 = meta.setsToWin - 1;
+                }
+            }
+
+            cleanupDownstreamScores(round);
+            saveState();
+            renderAll();
+
+            if (!skipDropdownRefresh && state.searchQuery.trim().length >= 2) {
+                renderQuickSearchDropdown();
+            }
+        }
+
+        // Direct opslaan vanuit de autocomplete dropdown (met beide inputs tegelijk)
+        function saveQuickDropdownScore(round, index) {
+            const inp1 = document.getElementById(`qs-inp-${round}-${index}-1`);
+            const inp2 = document.getElementById(`qs-inp-${round}-${index}-2`);
+            if (!inp1 || !inp2) return;
+
+            const meta = ROUNDS_META[round - 1];
+            let v1 = inp1.value === '' ? null : parseInt(inp1.value, 10);
+            let v2 = inp2.value === '' ? null : parseInt(inp2.value, 10);
+
+            if (v1 !== null) v1 = Math.max(0, Math.min(meta.setsToWin, v1));
+            if (v2 !== null) v2 = Math.max(0, Math.min(meta.setsToWin, v2));
+
+            // Slim aanvullen als slechts één kant is ingevuld met het winnende aantal sets
+            if (v1 === meta.setsToWin && v2 === null) v2 = 0;
+            if (v2 === meta.setsToWin && v1 === null) v1 = 0;
+
+            state.scores[round][index] = { s1: v1, s2: v2 };
+            cleanupDownstreamScores(round);
+            saveState();
+            renderAll();
+            renderQuickSearchDropdown();
+
+            if (v1 === meta.setsToWin || v2 === meta.setsToWin) {
+                showToast(`Uitslag opgeslagen (${v1}-${v2})! Winnaar doorgeschoven.`, 'success');
+            } else {
+                showToast(`Tussenstand (${v1 ?? '-'}-${v2 ?? '-'}) bijgewerkt.`, 'info');
+            }
+        }
+
+        function cleanupDownstreamScores(changedRound) {
+            const tree = computeTournamentTree();
+            for (let r = changedRound + 1; r <= 7; r++) {
+                for (let i = 0; i < tree[r].length; i++) {
+                    const m = tree[r][i];
+                    if (!m.p1 || !m.p2) {
+                        state.scores[r][i] = { s1: null, s2: null };
+                    }
+                }
+            }
+        }
+
+        // =========================================================================
+        // 3. AUTOCOMPLETE SNELZOEK & FOCUS-MODUS ENGINE
+        // =========================================================================
+        function findPlayerR1Index(playerName) {
+            const lower = playerName.toLowerCase();
+            return INITIAL_R1_MATCHES.findIndex(
+                m => m.p1.name.toLowerCase() === lower || m.p2.name.toLowerCase() === lower
+            );
+        }
+
+        function handleQuickSearchInput(val) {
+            state.searchQuery = val;
+            const clearBtn = document.getElementById('quick-search-clear');
+            if (val.trim().length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            if (val.trim().length >= 2) {
+                renderQuickSearchDropdown();
+                openQuickSearchDropdown();
+            } else {
+                closeQuickSearchDropdown();
+            }
+        }
+
+        function handleQuickSearchFocus() {
+            if (state.searchQuery.trim().length >= 2) {
+                renderQuickSearchDropdown();
+                openQuickSearchDropdown();
+            }
+        }
+
+        function openQuickSearchDropdown() {
+            document.getElementById('quick-search-dropdown').classList.remove('hidden');
+        }
+
+        function closeQuickSearchDropdown() {
+            document.getElementById('quick-search-dropdown').classList.add('hidden');
+        }
+
+        function clearQuickSearch() {
+            state.searchQuery = '';
+            document.getElementById('global-player-search').value = '';
+            document.getElementById('quick-search-clear').classList.add('hidden');
+            closeQuickSearchDropdown();
+            if (state.focusMode) {
+                exitFocusMode();
+            }
+        }
+
+        function renderQuickSearchDropdown() {
+            const query = state.searchQuery.trim().toLowerCase();
+            const listEl = document.getElementById('dropdown-results-list');
+            const statusEl = document.getElementById('dropdown-status-text');
+
+            if (query.length < 2) {
+                closeQuickSearchDropdown();
+                return;
+            }
+
+            const tree = computeTournamentTree();
+            const matchedMatches = [];
+            const matchedPlayersSet = new Set();
+
+            // Zoek door alle 7 rondes heen naar wedstrijden met deze speler
+            for (let r = 1; r <= 7; r++) {
+                tree[r].forEach(m => {
+                    const p1Hit = m.p1 && m.p1.name.toLowerCase().includes(query);
+                    const p2Hit = m.p2 && m.p2.name.toLowerCase().includes(query);
+                    if (p1Hit) matchedPlayersSet.add(m.p1.name);
+                    if (p2Hit) matchedPlayersSet.add(m.p2.name);
+
+                    if (p1Hit || p2Hit) {
+                        matchedMatches.push(m);
+                    }
+                });
+            }
+
+            // Update geselecteerde speler voor Focus-modus knop
+            const matchedPlayers = Array.from(matchedPlayersSet);
+            const focusBtn = document.getElementById('focus-mode-btn');
+            if (matchedPlayers.length >= 1) {
+                state.selectedPlayerName = matchedPlayers[0];
+                focusBtn.disabled = false;
+                if (!state.focusMode) {
+                    document.getElementById('focus-mode-label').textContent = `Pad van ${matchedPlayers[0].split(' ').pop()}`;
+                }
+            } else {
+                state.selectedPlayerName = null;
+                if (!state.focusMode) {
+                    focusBtn.disabled = true;
+                    document.getElementById('focus-mode-label').textContent = 'Toon alleen pad van speler';
+                }
+            }
+
+            if (matchedMatches.length === 0) {
+                statusEl.textContent = `Geen resultaten voor "${state.searchQuery}"`;
+                listEl.innerHTML = `
+                    <div class="p-6 text-center text-xs text-slate-400">
+                        Geen speler gevonden met de naam <strong class="text-white">"${state.searchQuery}"</strong>. Controleer de spelling.
+                    </div>
+                `;
+                return;
+            }
+
+            statusEl.innerHTML = `<span class="text-emerald-400 font-bold">${matchedMatches.length}</span> ${matchedMatches.length === 1 ? 'wedstrijd' : 'wedstrijden'} gevonden`;
+
+            listEl.innerHTML = matchedMatches.map(m => {
+                const meta = ROUNDS_META[m.round - 1];
+                const canEdit = Boolean(m.p1 && m.p2);
+                const p1Name = m.p1 ? `${m.p1.seed ? `(${m.p1.seed}) ` : ''}${m.p1.name}` : 'Winnaar vorige ronde';
+                const p2Name = m.p2 ? `${m.p2.seed ? `(${m.p2.seed}) ` : ''}${m.p2.name}` : 'Winnaar vorige ronde';
+                const p1Flag = m.p1 ? (COUNTRY_INFO[m.p1.country]?.flag || '') : '⏳';
+                const p2Flag = m.p2 ? (COUNTRY_INFO[m.p2.country]?.flag || '') : '⏳';
+
+                const p1Match = m.p1 && m.p1.name.toLowerCase().includes(query);
+                const p2Match = m.p2 && m.p2.name.toLowerCase().includes(query);
+                const targetPlayer = p1Match ? m.p1.name : (p2Match ? m.p2.name : '');
+
+                return `
+                    <div class="p-3.5 hover:bg-slate-800/50 transition flex flex-col gap-2.5">
+                        <!-- Bovenste regel: Ronde badge + Kwart + Actieknoppen -->
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold">
+                                    ${meta.name}
+                                </span>
+                                <span class="text-[11px] text-slate-400">
+                                    ${m.quarter > 0 ? `Kwart ${m.quarter} • ` : ''}First to ${m.setsToWin} sets
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                ${targetPlayer ? `
+                                    <button onclick="activateFocusForPlayer('${targetPlayer.replace(/'/g, "\\'")}')"
+                                        class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-semibold text-amber-300 transition"
+                                        title="Toon alle 7 rondes van ${targetPlayer}">
+                                        Route R1–Fin
+                                    </button>
+                                ` : ''}
+                                <button onclick="jumpToMatch(${m.round}, ${m.index}, ${m.quarter})"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-semibold text-white transition">
+                                    <span>Ga naar wedstrijd</span>
+                                    <svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Onderste regel: Spelers + Directe Score-invoer -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2">
+                            <div class="flex-1 min-w-0 space-y-1">
+                                <div class="flex items-center gap-1.5 text-xs ${m.winner === m.p1 ? 'text-emerald-400 font-bold' : (p1Match ? 'text-amber-300 font-semibold' : 'text-slate-200')}">
+                                    <span>${p1Flag}</span>
+                                    <span class="truncate">${p1Name}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 text-xs ${m.winner === m.p2 ? 'text-emerald-400 font-bold' : (p2Match ? 'text-amber-300 font-semibold' : 'text-slate-200')}">
+                                    <span>${p2Flag}</span>
+                                    <span class="truncate">${p2Name}</span>
+                                </div>
+                            </div>
+
+                            <!-- Directe invulvelden + Opslaan knop -->
+                            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                                <input type="number"
+                                    id="qs-inp-${m.round}-${m.index}-1"
+                                    min="0" max="${m.setsToWin}"
+                                    value="${m.s1 !== null ? m.s1 : ''}"
+                                    placeholder="-"
+                                    ${!canEdit ? 'disabled' : ''}
+                                    onkeydown="if(event.key==='Enter') saveQuickDropdownScore(${m.round}, ${m.index})"
+                                    class="w-10 h-8 text-center font-mono text-xs font-bold rounded-lg bg-slate-900 border border-slate-700 text-white focus:border-emerald-400 focus:outline-none disabled:opacity-30">
+                                <span class="text-slate-500 font-bold text-xs">:</span>
+                                <input type="number"
+                                    id="qs-inp-${m.round}-${m.index}-2"
+                                    min="0" max="${m.setsToWin}"
+                                    value="${m.s2 !== null ? m.s2 : ''}"
+                                    placeholder="-"
+                                    ${!canEdit ? 'disabled' : ''}
+                                    onkeydown="if(event.key==='Enter') saveQuickDropdownScore(${m.round}, ${m.index})"
+                                    class="w-10 h-8 text-center font-mono text-xs font-bold rounded-lg bg-slate-900 border border-slate-700 text-white focus:border-emerald-400 focus:outline-none disabled:opacity-30">
+                                <button
+                                    onclick="saveQuickDropdownScore(${m.round}, ${m.index})"
+                                    ${!canEdit ? 'disabled' : ''}
+                                    class="px-2.5 h-8 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold text-xs transition">
+                                    Opslaan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Springt vanuit de dropdown direct naar de wedstrijd in de bracket en laat hem 3 sec geel oplichten
+        function jumpToMatch(round, index, quarter) {
+            closeQuickSearchDropdown();
+
+            // Schakel naar Bracket tab als we op Dashboard of Team NL zitten
+            if (state.activeTab !== 'bracket') {
+                switchTab('bracket');
+            }
+
+            // Schakel focus-modus uit zodat het normale kwart zichtbaar is
+            if (state.focusMode) {
+                state.focusMode = false;
+                updateFocusUI();
+            }
+
+            // Zet kwart-filter op het juiste kwart (of 'all' voor HF/Finale)
+            if (quarter >= 1 && quarter <= 4) {
+                setQuarterFilter(String(quarter));
+            } else {
+                setQuarterFilter('all');
+            }
+
+            // Zorg dat startronde niet hoger staat dan de gezochte wedstrijd
+            if (state.roundFilter > round) {
+                setRoundFilter(1);
+            }
+
+            // Scroll naar het kaartje en voeg 3s highlight animatie toe
+            requestAnimationFrame(() => {
+                const card = document.getElementById(`match-r${round}-i${index}`);
+                if (card) {
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                    card.classList.remove('match-jump-highlight');
+                    void card.offsetWidth; // Force reflow voor herstart animatie
+                    card.classList.add('match-jump-highlight');
+
+                    // Focus automatisch op het eerste lege scoreveld
+                    const firstInput = card.querySelector('input[type="number"]:not([disabled])');
+                    if (firstInput) {
+                        setTimeout(() => firstInput.focus(), 350);
+                    }
+
+                    setTimeout(() => {
+                        card.classList.remove('match-jump-highlight');
+                    }, 3100);
+                }
+            });
+        }
+
+        // Focus-modus activeren / deactiveren
+        function toggleFocusMode() {
+            if (state.focusMode) {
+                exitFocusMode();
+            } else if (state.selectedPlayerName) {
+                activateFocusForPlayer(state.selectedPlayerName);
+            }
+        }
+
+        function activateFocusForPlayer(playerName) {
+            const r1Idx = findPlayerR1Index(playerName);
+            if (r1Idx === -1) return;
+
+            state.selectedPlayerName = playerName;
+            state.focusMode = true;
+            closeQuickSearchDropdown();
+
+            if (state.activeTab !== 'bracket') {
+                switchTab('bracket');
+            }
+
+            updateFocusUI();
+            renderBracket(computeTournamentTree());
+        }
+
+        function exitFocusMode() {
+            state.focusMode = false;
+            updateFocusUI();
+            renderBracket(computeTournamentTree());
+        }
+
+        function updateFocusUI() {
+            const btn = document.getElementById('focus-mode-btn');
+            const label = document.getElementById('focus-mode-label');
+            const banner = document.getElementById('focus-banner');
+            const standardBar = document.getElementById('standard-filter-bar');
+            const playerDisplay = document.getElementById('focus-player-display');
+
+            if (state.focusMode && state.selectedPlayerName) {
+                btn.disabled = false;
+                btn.className = 'inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition shrink-0 bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/20';
+                label.textContent = 'Focus-modus: AAN';
+                banner.classList.remove('hidden');
+                standardBar.classList.add('hidden');
+                playerDisplay.textContent = state.selectedPlayerName;
+            } else {
+                btn.className = 'inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-400/60 hover:text-amber-300';
+                label.textContent = state.selectedPlayerName
+                    ? `Pad van ${state.selectedPlayerName.split(' ').pop()}`
+                    : 'Toon alleen pad van speler';
+                btn.disabled = !state.selectedPlayerName;
+                banner.classList.add('hidden');
+                standardBar.classList.remove('hidden');
+            }
+        }
+
+        // Sluit dropdown bij klik buiten zoekbalk
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('quick-search-wrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                closeQuickSearchDropdown();
+            }
+        });
+
+        // =========================================================================
+        // 4. RENDEREN VAN DE INTERACTIEVE BRACKET (NORMAAL & FOCUS-MODUS)
+        // =========================================================================
+        function renderBracket(tree) {
+            const container = document.getElementById('bracket-container');
+
+            // Als Focus-modus actief is: toon uitsluitend de 7 opeenvolgende wedstrijden op het pad van de gekozen speler
+            if (state.focusMode && state.selectedPlayerName) {
+                renderFocusedPlayerPath(tree, container, state.selectedPlayerName);
+                return;
+            }
+
+            const qFilter = state.quarterFilter;
+            const startRound = state.roundFilter;
+
+            let html = `<div class="inline-flex items-stretch gap-6 min-w-max py-2 px-1">`;
+
+            for (let r = startRound; r <= 7; r++) {
+                const meta = ROUNDS_META[r - 1];
+                let matches = tree[r];
+
+                // Filter op kwart voor rondes 1 t/m 5
+                if (qFilter !== 'all' && r <= 5) {
+                    const qNum = parseInt(qFilter, 10);
+                    matches = matches.filter(m => m.quarter === qNum);
+                }
+
+                html += `
+                    <div class="w-[275px] flex flex-col">
+                        <!-- Kolom Header -->
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 mb-4 sticky top-0 z-10 flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-white">${meta.name}</div>
+                                <div class="text-[11px] text-slate-400">${meta.format}</div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-800 text-emerald-400 font-mono text-[11px] font-bold">
+                                First to ${meta.setsToWin}
+                            </span>
+                        </div>
+
+                        <!-- Wedstrijden in deze kolom -->
+                        <div class="flex-1 flex flex-col justify-around gap-3">
+                `;
+
+                matches.forEach(m => {
+                    if (r === 1 && m.index % 8 === 0) {
+                        const secNum = (m.index / 8) + 1;
+                        html += `
+                            <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-400/80 px-1 pt-1 flex items-center gap-2">
+                                <span>Kwart ${m.quarter} • Sectie ${secNum}</span>
+                                <span class="flex-1 h-px bg-slate-800"></span>
+                            </div>
+                        `;
+                    }
+
+                    html += renderMatchCard(m);
+                });
+
+                html += `</div></div>`;
+            }
+
+            html += renderChampionColumn(tree);
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        // Focus-modus: Horizontale lijn van exact 7 wedstrijden op het pad van deze speler
+        function renderFocusedPlayerPath(tree, container, playerName) {
+            const r1Index = findPlayerR1Index(playerName);
+            if (r1Index === -1) {
+                exitFocusMode();
+                return;
+            }
+
+            let html = `<div class="inline-flex items-stretch gap-6 min-w-max py-4 px-2">`;
+
+            for (let r = 1; r <= 7; r++) {
+                const meta = ROUNDS_META[r - 1];
+                // De index op het pad in ronde r is Math.floor(r1Index / 2^(r-1))
+                const pathMatchIndex = Math.floor(r1Index / Math.pow(2, r - 1));
+                const m = tree[r][pathMatchIndex];
+
+                // Bepaal potentiële tegenstander als deze nog niet vaststaat
+                let previewOpponentText = 'Winnaar voorronde';
+                if (!m.p1 || !m.p2) {
+                    const subIndex = !m.p1 ? pathMatchIndex * 2 : pathMatchIndex * 2 + 1;
+                    const feeder = tree[r - 1][subIndex];
+                    if (feeder && feeder.p1 && feeder.p2) {
+                        previewOpponentText = `Winnaar ${feeder.p1.name.split(' ').pop()} / ${feeder.p2.name.split(' ').pop()}`;
+                    }
+                }
+
+                html += `
+                    <div class="w-[290px] flex flex-col">
+                        <div class="bg-slate-950/95 border border-amber-500/30 rounded-xl px-3.5 py-2.5 mb-4 flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-extrabold uppercase tracking-wider text-amber-400">${meta.name}</div>
+                                <div class="text-[11px] text-slate-400">${meta.format}</div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-800 text-emerald-400 font-mono text-[11px] font-bold">
+                                First to ${meta.setsToWin}
+                            </span>
+                        </div>
+                        <div class="flex-1 flex flex-col justify-center">
+                            ${renderMatchCard(m, playerName, previewOpponentText)}
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += renderChampionColumn(tree);
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        function renderMatchCard(m, highlightPlayerName = null, customPlaceholder = 'Winnaar vorige ronde') {
+            const p1Won = m.isCompleted && m.winner === m.p1;
+            const p2Won = m.isCompleted && m.winner === m.p2;
+            const p1Lost = m.isCompleted && m.winner === m.p2;
+            const p2Lost = m.isCompleted && m.winner === m.p1;
+            const canEdit = Boolean(m.p1 && m.p2);
+
+            const p1Focus = highlightPlayerName && m.p1 && m.p1.name === highlightPlayerName;
+            const p2Focus = highlightPlayerName && m.p2 && m.p2.name === highlightPlayerName;
+
+            return `
+                <div id="${m.id}" class="bg-slate-900 border ${highlightPlayerName ? 'border-amber-500/40' : (m.isCompleted ? 'border-slate-700/90' : 'border-slate-800')} rounded-xl overflow-hidden shadow-md hover:border-slate-600 transition">
+                    <!-- Speler 1 Rij -->
+                    <div class="flex items-center justify-between px-2.5 py-2 border-b border-slate-800/80 ${p1Won ? 'bg-emerald-500/15' : (p1Focus ? 'bg-amber-500/10' : '')} ${p1Lost ? 'opacity-45' : ''}">
+                        <div class="flex items-center gap-2 min-w-0 pr-2">
+                            ${renderPlayerBadge(m.p1, p1Won, customPlaceholder)}
+                        </div>
+                        <input type="number" min="0" max="${m.setsToWin}"
+                            value="${m.s1 !== null ? m.s1 : ''}"
+                            placeholder="-"
+                            ${!canEdit ? 'disabled' : ''}
+                            onchange="updateMatchScore(${m.round}, ${m.index}, 1, this.value)"
+                            class="w-9 h-7 text-center font-mono text-xs font-bold rounded-lg border ${p1Won ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-white border-slate-700 focus:border-emerald-400'} disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none">
+                    </div>
+
+                    <!-- Speler 2 Rij -->
+                    <div class="flex items-center justify-between px-2.5 py-2 ${p2Won ? 'bg-emerald-500/15' : (p2Focus ? 'bg-amber-500/10' : '')} ${p2Lost ? 'opacity-45' : ''}">
+                        <div class="flex items-center gap-2 min-w-0 pr-2">
+                            ${renderPlayerBadge(m.p2, p2Won, customPlaceholder)}
+                        </div>
+                        <input type="number" min="0" max="${m.setsToWin}"
+                            value="${m.s2 !== null ? m.s2 : ''}"
+                            placeholder="-"
+                            ${!canEdit ? 'disabled' : ''}
+                            onchange="updateMatchScore(${m.round}, ${m.index}, 2, this.value)"
+                            class="w-9 h-7 text-center font-mono text-xs font-bold rounded-lg border ${p2Won ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-white border-slate-700 focus:border-emerald-400'} disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none">
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderChampionColumn(tree) {
+            const finalMatch = tree[7][0];
+            const champion = finalMatch ? finalMatch.winner : null;
+
+            return `
+                <div class="w-[260px] flex flex-col">
+                    <div class="bg-gradient-to-r from-amber-500/20 to-yellow-600/10 border border-amber-500/40 rounded-xl px-3.5 py-2.5 mb-4">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Sid Waddell Trophy</div>
+                        <div class="text-[11px] text-amber-200/70">Wereldkampioen 2027</div>
+                    </div>
+                    <div class="flex-1 flex items-center justify-center">
+                        <div class="w-full bg-gradient-to-b from-slate-900 to-slate-950 border-2 ${champion ? 'border-amber-400 shadow-xl shadow-amber-500/20' : 'border-slate-800'} rounded-2xl p-6 text-center">
+                            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl ${champion ? 'bg-amber-400/20 text-amber-400 border border-amber-400/40' : 'bg-slate-800/80 text-slate-500'} flex items-center justify-center">
+                                <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 3h14M9 3v2a3 3 0 003 3v0a3 3 0 003-3V3M5 3a2 2 0 00-2 2v1a4 4 0 004 4h1m11-7a2 2 0 012 2v1a4 4 0 01-4 4h-1m-5 4v4m-4 0h8"/>
+                                </svg>
+                            </div>
+                            <div class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold mb-1">Kampioen</div>
+                            ${champion ? `
+                                <div class="text-lg font-extrabold text-amber-400">${champion.name}</div>
+                                <div class="text-xs text-slate-300 mt-1">
+                                    ${COUNTRY_INFO[champion.country]?.flag || ''} ${COUNTRY_INFO[champion.country]?.name || champion.country}
+                                    ${champion.seed ? `• Seed (${champion.seed})` : ''}
+                                </div>
+                            ` : `
+                                <div class="text-sm font-semibold text-slate-500 italic">Nog te bepalen</div>
+                                <div class="text-[11px] text-slate-600 mt-1">Vul de finale in om de winnaar te kronen</div>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPlayerBadge(player, isWinner, placeholderText = 'Winnaar vorige ronde') {
+            if (!player) {
+                return `<span class="text-xs text-slate-500 italic truncate">${placeholderText}</span>`;
+            }
+            const flag = COUNTRY_INFO[player.country]?.flag || '🏳️';
+            const seedHtml = player.seed
+                ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 font-mono text-[10px] font-bold shrink-0">(${player.seed})</span>`
+                : '';
+            const isDutch = player.country === 'NED';
+
+            return `
+                <span class="text-sm leading-none shrink-0" title="${COUNTRY_INFO[player.country]?.name || player.country}">${flag}</span>
+                ${seedHtml}
+                <span class="text-xs truncate ${isWinner ? 'font-bold text-white' : 'font-medium text-slate-200'} ${isDutch ? 'text-orange-200' : ''}">
+                    ${player.name}
+                </span>
+            `;
+        }
+
+        // =========================================================================
+        // 5. STATISTIEKEN & ANALYTICS DASHBOARD
+        // =========================================================================
+        function renderDashboard(tree) {
+            let playedCount = 0;
+            let totalSets = 0;
+            let whitewashes = 0;
+            const completedMatches = [];
+            const upsets = [];
+
+            for (let r = 1; r <= 7; r++) {
+                tree[r].forEach(m => {
+                    if (m.isCompleted) {
+                        playedCount++;
+                        totalSets += (m.s1 + m.s2);
+                        if (m.s1 === 0 || m.s2 === 0) whitewashes++;
+
+                        completedMatches.push(m);
+
+                        const wSeed = m.winner.seed || 999;
+                        const lSeed = m.loser.seed || 999;
+                        if (lSeed < wSeed) {
+                            const wScore = m.winner === m.p1 ? m.s1 : m.s2;
+                            const lScore = m.winner === m.p1 ? m.s2 : m.s1;
+                            upsets.push({
+                                roundName: ROUNDS_META[r - 1].name,
+                                winner: m.winner,
+                                loser: m.loser,
+                                scoreText: `${wScore}-${lScore}`,
+                                diff: wSeed - lSeed
+                            });
+                        }
+                    }
+                });
+            }
+
+            document.getElementById('badge-played-count').textContent = `${playedCount}/127`;
+
+            const pct = Math.round((playedCount / 127) * 100);
+            document.getElementById('kpi-matches-played').textContent = `${playedCount} / 127`;
+            document.getElementById('kpi-matches-pct').textContent = `(${pct}%)`;
+            document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
+
+            const avgSets = playedCount > 0 ? (totalSets / playedCount).toFixed(1) : '0.0';
+            document.getElementById('kpi-total-sets').textContent = totalSets;
+            document.getElementById('kpi-avg-sets').textContent = `gem. ${avgSets} per duel`;
+            document.getElementById('kpi-whitewashes').textContent = `${whitewashes} whitewashes (zonder setverlies)`;
+
+            const eliminatedSeeds = [];
+            const activeSeedsByQuarter = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            const outSeedsByQuarter = { 1: 0, 2: 0, 3: 0, 4: 0 };
+
+            INITIAL_R1_MATCHES.forEach(m => {
+                const seededPlayer = m.p1.seed ? m.p1 : (m.p2.seed ? m.p2 : null);
+                if (seededPlayer) {
+                    const isEliminated = completedMatches.some(cm => cm.loser.name === seededPlayer.name);
+                    if (isEliminated) {
+                        eliminatedSeeds.push(seededPlayer);
+                        outSeedsByQuarter[m.q]++;
+                    } else {
+                        activeSeedsByQuarter[m.q]++;
+                    }
+                }
+            });
+
+            eliminatedSeeds.sort((a, b) => a.seed - b.seed);
+            document.getElementById('kpi-seeds-out').textContent = `${eliminatedSeeds.length} / 32`;
+            document.getElementById('kpi-seeds-left').textContent = `${32 - eliminatedSeeds.length} nog actief`;
+            document.getElementById('kpi-highest-seed-out').textContent = eliminatedSeeds.length > 0
+                ? `Hoogste uitgeschakeld: (${eliminatedSeeds[0].seed}) ${eliminatedSeeds[0].name}`
+                : 'Hoogste uitgeschakeld: Nog geen';
+
+            upsets.sort((a, b) => (a.loser.seed || 99) - (b.loser.seed || 99));
+            if (upsets.length > 0) {
+                const topUpset = upsets[0];
+                document.getElementById('kpi-biggest-upset-title').textContent = `${topUpset.winner.name} (${topUpset.scoreText})`;
+                document.getElementById('kpi-biggest-upset-sub').textContent = `Versloeg (${topUpset.loser.seed}) ${topUpset.loser.name} in ${topUpset.roundName}`;
+            } else {
+                document.getElementById('kpi-biggest-upset-title').textContent = 'Nog geen upsets';
+                document.getElementById('kpi-biggest-upset-sub').textContent = 'Alle geplaatste spelers zijn nog door';
+            }
+
+            const upsetsBody = document.getElementById('table-upsets');
+            if (upsets.length === 0) {
+                upsetsBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 italic">Nog geen geplaatste spelers uitgeschakeld</td></tr>`;
+            } else {
+                upsetsBody.innerHTML = upsets.map(u => `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="py-2.5 px-3 text-slate-400 font-medium">${u.roundName}</td>
+                        <td class="py-2.5 px-3 font-semibold text-emerald-400">
+                            ${COUNTRY_INFO[u.winner.country]?.flag || ''} ${u.winner.name} ${u.winner.seed ? `(${u.winner.seed})` : ''}
+                        </td>
+                        <td class="py-2.5 px-3 text-center font-mono font-bold text-amber-400">${u.scoreText}</td>
+                        <td class="py-2.5 px-3 text-slate-300">
+                            ${COUNTRY_INFO[u.loser.country]?.flag || ''} (${u.loser.seed}) ${u.loser.name}
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            document.getElementById('completed-table-badge').textContent = `${completedMatches.length} duels`;
+            const compBody = document.getElementById('table-completed');
+            if (completedMatches.length === 0) {
+                compBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 italic">Nog geen uitslagen ingevuld</td></tr>`;
+            } else {
+                compBody.innerHTML = [...completedMatches].reverse().map(m => `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="py-2.5 px-3 text-slate-400">${ROUNDS_META[m.round - 1].name}</td>
+                        <td class="py-2.5 px-3 ${m.winner === m.p1 ? 'font-bold text-emerald-400' : 'text-slate-400'}">
+                            ${m.p1.seed ? `(${m.p1.seed}) ` : ''}${m.p1.name}
+                        </td>
+                        <td class="py-2.5 px-3 text-center font-mono font-bold text-white bg-slate-800/40">
+                            ${m.s1} - ${m.s2}
+                        </td>
+                        <td class="py-2.5 px-3 ${m.winner === m.p2 ? 'font-bold text-emerald-400' : 'text-slate-400'}">
+                            ${m.p2.seed ? `(${m.p2.seed}) ` : ''}${m.p2.name}
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            updateCharts(activeSeedsByQuarter, outSeedsByQuarter, completedMatches);
+        }
+
+        function updateCharts(activeSeedsByQuarter, outSeedsByQuarter, completedMatches) {
+            if (typeof Chart === 'undefined') return;
+
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = 'Inter, sans-serif';
+
+            const ctx1 = document.getElementById('chart-seeds-quarter');
+            if (ctx1) {
+                if (charts.seedsQuarter) charts.seedsQuarter.destroy();
+                charts.seedsQuarter = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Kwart 1', 'Kwart 2', 'Kwart 3', 'Kwart 4'],
+                        datasets: [
+                            {
+                                label: 'Nog actief',
+                                data: [activeSeedsByQuarter[1], activeSeedsByQuarter[2], activeSeedsByQuarter[3], activeSeedsByQuarter[4]],
+                                backgroundColor: '#10b981',
+                                borderRadius: 6
+                            },
+                            {
+                                label: 'Uitgeschakeld',
+                                data: [outSeedsByQuarter[1], outSeedsByQuarter[2], outSeedsByQuarter[3], outSeedsByQuarter[4]],
+                                backgroundColor: '#f43f5e',
+                                borderRadius: 6
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { stacked: true, grid: { display: false } },
+                            y: { stacked: true, max: 8, ticks: { stepSize: 2 }, grid: { color: '#1e293b' } }
+                        },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                        }
+                    }
+                });
+            }
+
+            const countryStats = {};
+            const eliminatedNames = new Set(completedMatches.map(m => m.loser.name));
+
+            INITIAL_R1_MATCHES.forEach(m => {
+                [m.p1, m.p2].forEach(p => {
+                    if (!countryStats[p.country]) {
+                        countryStats[p.country] = { total: 0, active: 0 };
+                    }
+                    countryStats[p.country].total++;
+                    if (!eliminatedNames.has(p.name)) {
+                        countryStats[p.country].active++;
+                    }
+                });
+            });
+
+            const sortedCountries = Object.entries(countryStats)
+                .sort((a, b) => b[1].total - a[1].total)
+                .slice(0, 7);
+
+            const ctx2 = document.getElementById('chart-countries');
+            if (ctx2) {
+                if (charts.countries) charts.countries.destroy();
+                charts.countries = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: sortedCountries.map(([code]) => COUNTRY_INFO[code]?.name || code),
+                        datasets: [
+                            {
+                                label: 'Nog in toernooi',
+                                data: sortedCountries.map(([, st]) => st.active),
+                                backgroundColor: '#f59e0b',
+                                borderRadius: 6
+                            },
+                            {
+                                label: 'Gestart (Totaal)',
+                                data: sortedCountries.map(([, st]) => st.total),
+                                backgroundColor: '#334155',
+                                borderRadius: 6
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: { grid: { color: '#1e293b' } }
+                        },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                        }
+                    }
+                });
+            }
+
+            let margin0 = 0;
+            let margin1 = 0;
+            let marginOther = 0;
+
+            completedMatches.forEach(m => {
+                const diff = Math.abs(m.s1 - m.s2);
+                const minSets = Math.min(m.s1, m.s2);
+                if (minSets === 0) margin0++;
+                else if (diff === 1) margin1++;
+                else marginOther++;
+            });
+
+            const ctx3 = document.getElementById('chart-score-dist');
+            if (ctx3) {
+                if (charts.scoreDist) charts.scoreDist.destroy();
+                charts.scoreDist = new Chart(ctx3, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Whitewash (geen setverlies)', 'Normale zege (bijv. 3-1)', 'Beslissende set (bijv. 3-2)'],
+                        datasets: [{
+                            data: completedMatches.length > 0 ? [margin0, marginOther, margin1] : [1, 0, 0],
+                            backgroundColor: completedMatches.length > 0
+                                ? ['#10b981', '#3b82f6', '#f59e0b']
+                                : ['#1e293b', '#1e293b', '#1e293b'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '65%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                        }
+                    }
+                });
+            }
+        }
+
+        // =========================================================================
+        // 6. TEAM NEDERLAND TRACKER
+        // =========================================================================
+        function renderDutchTracker(tree) {
+            const dutchPlayers = [];
+
+            INITIAL_R1_MATCHES.forEach(m => {
+                if (m.p1.country === 'NED') dutchPlayers.push({ ...m.p1, quarter: m.q, section: m.s });
+                if (m.p2.country === 'NED') dutchPlayers.push({ ...m.p2, quarter: m.q, section: m.s });
+            });
+
+            dutchPlayers.sort((a, b) => {
+                if (a.seed && b.seed) return a.seed - b.seed;
+                if (a.seed) return -1;
+                if (b.seed) return 1;
+                return a.name.localeCompare(b.name);
+            });
+
+            let activeCount = 0;
+            let eliminatedCount = 0;
+
+            const cardsHtml = dutchPlayers.map(player => {
+                let status = 'Nog te spelen';
+                let statusBadgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
+                let currentRoundName = 'Ronde 1';
+                let nextOpponent = 'Nog onbekend';
+                let setsWon = 0;
+                let setsLost = 0;
+                let isEliminated = false;
+
+                for (let r = 1; r <= 7; r++) {
+                    const match = tree[r].find(m => (m.p1 && m.p1.name === player.name) || (m.p2 && m.p2.name === player.name));
+                    if (!match) break;
+
+                    const isP1 = match.p1 && match.p1.name === player.name;
+                    const opp = isP1 ? match.p2 : match.p1;
+                    const mySets = isP1 ? match.s1 : match.s2;
+                    const oppSets = isP1 ? match.s2 : match.s1;
+
+                    if (mySets !== null) setsWon += mySets;
+                    if (oppSets !== null) setsLost += oppSets;
+
+                    currentRoundName = ROUNDS_META[r - 1].name;
+
+                    if (match.isCompleted) {
+                        if (match.winner.name === player.name) {
+                            if (r === 7) {
+                                status = 'WERELDKAMPIOEN 2027';
+                                statusBadgeClass = 'bg-amber-500/20 text-amber-400 border-amber-500/40';
+                                nextOpponent = 'Toernooi gewonnen!';
+                            } else {
+                                status = `Door naar ${ROUNDS_META[r].name}`;
+                                statusBadgeClass = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+                                nextOpponent = 'Winnaar voorronde';
+                            }
+                        } else {
+                            isEliminated = true;
+                            status = `Uitgeschakeld (${currentRoundName})`;
+                            statusBadgeClass = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+                            nextOpponent = opp ? `Verloren van ${opp.name} (${mySets}-${oppSets})` : '-';
+                            break;
+                        }
+                    } else {
+                        status = `Actief – ${currentRoundName}`;
+                        statusBadgeClass = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+                        nextOpponent = opp ? `${opp.seed ? `(${opp.seed}) ` : ''}${opp.name} [${opp.country}]` : 'Winnaar vorige ronde';
+                        break;
+                    }
+                }
+
+                if (isEliminated) eliminatedCount++;
+                else activeCount++;
+
+                return `
+                    <div onclick="activateFocusForPlayer('${player.name.replace(/'/g, "\\'")}')"
+                         class="cursor-pointer bg-slate-900 border ${isEliminated ? 'border-slate-800/80 opacity-75' : 'border-slate-800 hover:border-orange-500/50'} rounded-2xl p-4 shadow-md transition flex flex-col justify-between group">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-xl">🇳🇱</span>
+                                    <div>
+                                        <div class="flex items-center gap-1.5">
+                                            ${player.seed ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-mono text-[11px] font-bold">(${player.seed})</span>` : ''}
+                                            <h4 class="text-sm font-bold text-white group-hover:text-orange-300 transition">${player.name}</h4>
+                                        </div>
+                                        <span class="text-[11px] text-slate-400">Kwart ${player.quarter} • Sectie ${player.section}</span>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${statusBadgeClass}">
+                                    ${status}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                            <div class="truncate pr-2">
+                                <span class="text-slate-500 block text-[10px] uppercase">Tegenstander / Laatste duel</span>
+                                <span class="text-slate-200 font-medium">${nextOpponent}</span>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="text-slate-500 block text-[10px] uppercase">Sets +/-</span>
+                                <span class="font-mono font-bold ${setsWon >= setsLost ? 'text-emerald-400' : 'text-rose-400'}">
+                                    ${setsWon} - ${setsLost}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('nl-active-count').textContent = activeCount;
+            document.getElementById('nl-eliminated-count').textContent = eliminatedCount;
+            document.getElementById('dutch-players-grid').innerHTML = cardsHtml;
+        }
+
+        // =========================================================================
+        // 7. UI INTERACTIES (TABS, FILTERS, EXPORT/IMPORT, TOASTS)
+        // =========================================================================
+        function renderAll() {
+            const tree = computeTournamentTree();
+            renderBracket(tree);
+            renderDashboard(tree);
+            renderDutchTracker(tree);
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+
+            ['bracket', 'dashboard', 'dutch'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 transition whitespace-nowrap';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap';
+                }
+            });
+
+            if (tabName === 'dashboard') {
+                renderDashboard(computeTournamentTree());
+            }
+        }
+
+        function setQuarterFilter(quarter) {
+            state.quarterFilter = quarter;
+            document.querySelectorAll('.qfilter-btn').forEach(btn => {
+                if (btn.dataset.qfilter === quarter) {
+                    btn.className = 'qfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950 transition';
+                } else {
+                    btn.className = 'qfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+                }
+            });
+            renderBracket(computeTournamentTree());
+        }
+
+        function setRoundFilter(startRound) {
+            state.roundFilter = startRound;
+            document.querySelectorAll('.rfilter-btn').forEach(btn => {
+                if (parseInt(btn.dataset.rfilter, 10) === startRound) {
+                    btn.className = 'rfilter-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 text-white border border-slate-600 transition';
+                } else {
+                    btn.className = 'rfilter-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/70 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition';
+                }
+            });
+            renderBracket(computeTournamentTree());
+        }
+
+        function exportJSON() {
+            const payload = {
+                tournament: "PDC World Darts Championship 2027",
+                exportedAt: new Date().toISOString(),
+                scores: state.scores
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `WK_Darts_2027_Bracket_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Bracket geëxporteerd als JSON-bestand!', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && parsed.scores && parsed.scores[1] && parsed.scores[1].length === 64) {
+                        state.scores = parsed.scores;
+                        saveState();
+                        renderAll();
+                        showToast('Bracket succesvol geïmporteerd!', 'success');
+                    } else {
+                        showToast('Ongeldig bracket-bestand.', 'error');
+                    }
+                } catch (err) {
+                    showToast('Fout bij lezen van JSON-bestand.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            state.scores = createInitialScores();
+            saveState();
+            renderAll();
+            closeResetModal();
+            showToast('Schema teruggezet naar actuele stand (12 dec 2026).', 'info');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-950 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-900 border-amber-500/50 text-amber-200'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold flex items-center gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
