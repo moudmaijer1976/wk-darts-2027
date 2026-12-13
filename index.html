@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PDC World Darts Championship 2027 – Bracket & Dashboard</title>
+    <!-- Voorkomt de favicon.ico 404 in de console -->
+    <link rel="icon" href="data:,">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js voor statistieken -->
@@ -552,7 +554,7 @@
     <footer class="border-t border-slate-800/80 bg-slate-950/60 py-4 px-6 mt-auto">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
             <div>PDC World Darts Championship 2027 • Interactief Bracket & Analytics Dashboard</div>
-            <div>Gegevens worden automatisch opgeslagen in je browser</div>
+            <div>Gegevens worden automatisch opgeslagen in je browser en online</div>
         </div>
     </footer>
 
@@ -563,9 +565,10 @@
             getFirestore,
             doc,
             getDoc,
-            setDoc
+            setDoc,
+            serverTimestamp
         } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
-        
+
         const firebaseConfig = {
           apiKey: "AIzaSyCttlXHCLEcVVmOs74IgtcPrZoyu_yh_LI",
           authDomain: "wk-darts-2027-83617.firebaseapp.com",
@@ -574,12 +577,12 @@
           messagingSenderId: "793352039244",
           appId: "1:793352039244:web:d9ade7004edd7b2d8a3de9"
         };
-        
+
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-        
+
         console.log("Firebase verbonden");
-        
+
         // =========================================================================
         // 1. DATA & CONFIGURATIE (PDC WK DARTS 2027 - VOLLEDIGE 64 R1 WEDSTRIJDEN)
         // =========================================================================
@@ -753,11 +756,11 @@
         }
 
         const BRACKET_REF = doc(db, "bracket", "current");
-        
+
         function isValidScores(s) {
             return s && s[1] && s[1].length === 64;
         }
-        
+
         async function loadState() {
             // 1. Firestore (bron van waarheid)
             try {
@@ -770,7 +773,7 @@
                 console.error("Firestore lezen mislukt:", e);
                 showToast("Kon niet uit Firebase laden: " + e.code, "error");
             }
-        
+
             // 2. Fallback: lokale backup
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -784,19 +787,19 @@
             } catch (e) {
                 console.warn("Lokale backup onleesbaar:", e);
             }
-        
+
             // 3. Startstand
             state.scores = createInitialScores();
         }
-        
+
         async function saveState() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({ scores: state.scores }));
-        
+
             const ind = document.getElementById('save-indicator');
             try {
                 await setDoc(BRACKET_REF, {
                     scores: state.scores,
-                    updatedAt: new Date().toISOString()
+                    updatedAt: serverTimestamp()
                 });
                 if (ind) ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Online opgeslagen</span>';
             } catch (e) {
@@ -911,21 +914,35 @@
             }
         }
 
+        // -------------------------------------------------------------------------
+        // Enter in een scoreveld: opslaan en cursor naar het volgende veld
+        // -------------------------------------------------------------------------
+        let pendingFocusId = null;
+
+        function applyPendingFocus() {
+            if (!pendingFocusId) return;
+            const el = document.getElementById(pendingFocusId);
+            if (el && !el.disabled) {
+                el.focus();
+                el.select();
+            }
+            pendingFocusId = null;
+        }
+
         function handleScoreKey(event, round, index, playerNum) {
             if (event.key !== 'Enter') return;
             event.preventDefault();
-        
-            // Opslaan (bouwt de bracket opnieuw op)
-            updateMatchScore(round, index, playerNum, event.target.value);
-        
-            // Na de render: cursor naar speler 2 van dezelfde wedstrijd
+
             if (playerNum === 1) {
-                const next = document.getElementById(`inp-match-r${round}-i${index}-2`);
-                if (next && !next.disabled) {
-                    next.focus();
-                    next.select();
-                }
+                pendingFocusId = `inp-match-r${round}-i${index}-2`;
             }
+
+            // blur() vuurt onchange af (als de waarde gewijzigd is) -> updateMatchScore -> renderAll,
+            // en renderAll zet daarna de focus via applyPendingFocus()
+            event.target.blur();
+
+            // Als de waarde niet gewijzigd was, is er geen render geweest: focus alsnog zetten
+            applyPendingFocus();
         }
 
         // Direct opslaan vanuit de autocomplete dropdown (met beide inputs tegelijk)
@@ -1876,6 +1893,7 @@
             renderBracket(tree);
             renderDashboard(tree);
             renderDutchTracker(tree);
+            applyPendingFocus();
         }
 
         function switchTab(tabName) {
@@ -2003,30 +2021,29 @@
 
         window.updateMatchScore = updateMatchScore;
         window.saveQuickDropdownScore = saveQuickDropdownScore;
-
         window.handleScoreKey = handleScoreKey;
-        
+
         window.switchTab = switchTab;
         window.setQuarterFilter = setQuarterFilter;
         window.setRoundFilter = setRoundFilter;
-        
+
         window.exportJSON = exportJSON;
         window.importJSON = importJSON;
-        
+
         window.openResetModal = openResetModal;
         window.closeResetModal = closeResetModal;
         window.confirmReset = confirmReset;
-        
+
         window.toggleFocusMode = toggleFocusMode;
         window.exitFocusMode = exitFocusMode;
         window.activateFocusForPlayer = activateFocusForPlayer;
-        
+
         window.handleQuickSearchInput = handleQuickSearchInput;
         window.handleQuickSearchFocus = handleQuickSearchFocus;
         window.clearQuickSearch = clearQuickSearch;
-        
+
         window.jumpToMatch = jumpToMatch;
-        
+
         async function init() {
             state.scores = createInitialScores();
             renderAll();          // direct tonen
