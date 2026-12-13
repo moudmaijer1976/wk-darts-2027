@@ -579,24 +579,6 @@
         const db = getFirestore(app);
         
         console.log("Firebase verbonden");
-
-        async function testFirestore() {
-            try {
-                await setDoc(
-                    doc(db, "test", "verbinding"),
-                    {
-                        tijd: new Date().toISOString(),
-                        status: "OK"
-                    }
-                );
-        
-                console.log("Firestore schrijven gelukt");
-            } catch (err) {
-                console.error("Firestore fout:", err);
-            }
-        }
-        
-        testFirestore();
         
         // =========================================================================
         // 1. DATA & CONFIGURATIE (PDC WK DARTS 2027 - VOLLEDIGE 64 R1 WEDSTRIJDEN)
@@ -770,52 +752,57 @@
             return scores;
         }
 
-        function loadState() {
+        const BRACKET_REF = doc(db, "bracket", "current");
+        
+        function isValidScores(s) {
+            return s && s[1] && s[1].length === 64;
+        }
+        
+        async function loadState() {
+            // 1. Firestore (bron van waarheid)
+            try {
+                const snap = await getDoc(BRACKET_REF);
+                if (snap.exists() && isValidScores(snap.data().scores)) {
+                    state.scores = snap.data().scores;
+                    return;
+                }
+            } catch (e) {
+                console.error("Firestore lezen mislukt:", e);
+                showToast("Kon niet uit Firebase laden: " + e.code, "error");
+            }
+        
+            // 2. Fallback: lokale backup
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (parsed && parsed.scores && parsed.scores[1] && parsed.scores[1].length === 64) {
+                    if (isValidScores(parsed.scores)) {
                         state.scores = parsed.scores;
                         return;
                     }
                 }
             } catch (e) {
-                console.warn('Kon opgeslagen bracket niet laden:', e);
+                console.warn("Lokale backup onleesbaar:", e);
             }
+        
+            // 3. Startstand
             state.scores = createInitialScores();
         }
-
+        
         async function saveState() {
-
-            console.log("saveState gestart");
-            
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ scores: state.scores }));
+        
+            const ind = document.getElementById('save-indicator');
             try {
-        
-                // Lokale backup
-                localStorage.setItem(
-                    STORAGE_KEY,
-                    JSON.stringify({ scores: state.scores })
-                );
-        
-                // Online opslaan in Firestore
-                await setDoc(
-                    doc(db, "bracket", "current"),
-                    {
-                        scores: state.scores,
-                        updatedAt: new Date().toISOString()
-                    }
-                );
-        
-                const ind = document.getElementById('save-indicator');
-        
-                if (ind) {
-                    ind.innerHTML =
-                        '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Online opgeslagen</span>';
-                }
-        
+                await setDoc(BRACKET_REF, {
+                    scores: state.scores,
+                    updatedAt: new Date().toISOString()
+                });
+                if (ind) ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Online opgeslagen</span>';
             } catch (e) {
-                console.error("Firestore save fout:", e);
+                console.error("Firestore schrijven mislukt:", e);
+                showToast("Opslaan in Firebase mislukt: " + e.code, "error");
+                if (ind) ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span><span>Alleen lokaal opgeslagen</span>';
             }
         }
 
@@ -2017,10 +2004,13 @@
         
         window.jumpToMatch = jumpToMatch;
         
-        window.addEventListener('DOMContentLoaded', () => {
-            loadState();
+        async function init() {
+            state.scores = createInitialScores();
+            renderAll();          // direct tonen
+            await loadState();    // daarna Firestore laden
             renderAll();
-        });
+        }
+        init();
     </script>
 </body>
 </html>
