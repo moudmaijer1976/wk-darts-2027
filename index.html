@@ -556,7 +556,30 @@
         </div>
     </footer>
 
-    <script>
+    <script type="module">
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+          apiKey: "AIzaSyCttlXHCLEcVVmOs74IgtcPrZoyu_yh_LI",
+          authDomain: "wk-darts-2027-83617.firebaseapp.com",
+          projectId: "wk-darts-2027-83617",
+          storageBucket: "wk-darts-2027-83617.firebasestorage.app",
+          messagingSenderId: "793352039244",
+          appId: "1:793352039244:web:d9ade7004edd7b2d8a3de9"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        
+        console.log("Firebase verbonden");
+        
         // =========================================================================
         // 1. DATA & CONFIGURATIE (PDC WK DARTS 2027 - VOLLEDIGE 64 R1 WEDSTRIJDEN)
         // =========================================================================
