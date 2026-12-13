@@ -1413,6 +1413,8 @@
                             ${renderPlayerBadge(m.p1, p1Won, customPlaceholder)}
                         </div>
                         <input type="number" min="0" max="${m.setsToWin}"
+                            id="inp-${m.id}-1"
+                            onkeydown="handleScoreKey(event, ${m.round}, ${m.index}, 1)"
                             value="${m.s1 !== null ? m.s1 : ''}"
                             placeholder="-"
                             ${!canEdit ? 'disabled' : ''}
@@ -1426,6 +1428,8 @@
                             ${renderPlayerBadge(m.p2, p2Won, customPlaceholder)}
                         </div>
                         <input type="number" min="0" max="${m.setsToWin}"
+                            id="inp-${m.id}-2"
+                            onkeydown="handleScoreKey(event, ${m.round}, ${m.index}, 2)"
                             value="${m.s2 !== null ? m.s2 : ''}"
                             placeholder="-"
                             ${!canEdit ? 'disabled' : ''}
@@ -1999,6 +2003,8 @@
 
         window.updateMatchScore = updateMatchScore;
         window.saveQuickDropdownScore = saveQuickDropdownScore;
+
+        window.handleScoreKey = handleScoreKey;
         
         window.switchTab = switchTab;
         window.setQuarterFilter = setQuarterFilter;
