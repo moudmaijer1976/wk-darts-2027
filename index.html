@@ -556,7 +556,7 @@
         </div>
     </footer>
 
-    <script type="module">
+    <script>
 
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
         import {
@@ -902,6 +902,8 @@
                 renderQuickSearchDropdown();
             }
         }
+        
+        window.updateMatchScore = updateMatchScore;
 
         // Direct opslaan vanuit de autocomplete dropdown (met beide inputs tegelijk)
         function saveQuickDropdownScore(round, index) {
