@@ -911,6 +911,23 @@
             }
         }
 
+        function handleScoreKey(event, round, index, playerNum) {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+        
+            // Opslaan (bouwt de bracket opnieuw op)
+            updateMatchScore(round, index, playerNum, event.target.value);
+        
+            // Na de render: cursor naar speler 2 van dezelfde wedstrijd
+            if (playerNum === 1) {
+                const next = document.getElementById(`inp-match-r${round}-i${index}-2`);
+                if (next && !next.disabled) {
+                    next.focus();
+                    next.select();
+                }
+            }
+        }
+
         // Direct opslaan vanuit de autocomplete dropdown (met beide inputs tegelijk)
         function saveQuickDropdownScore(round, index) {
             const inp1 = document.getElementById(`qs-inp-${round}-${index}-1`);
