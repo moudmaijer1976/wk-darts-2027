@@ -786,15 +786,33 @@
             state.scores = createInitialScores();
         }
 
-        function saveState() {
+        async function saveState() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ scores: state.scores }));
+        
+                // Lokale backup
+                localStorage.setItem(
+                    STORAGE_KEY,
+                    JSON.stringify({ scores: state.scores })
+                );
+        
+                // Online opslaan in Firestore
+                await setDoc(
+                    doc(db, "bracket", "current"),
+                    {
+                        scores: state.scores,
+                        updatedAt: new Date().toISOString()
+                    }
+                );
+        
                 const ind = document.getElementById('save-indicator');
+        
                 if (ind) {
-                    ind.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Opgeslagen</span>`;
+                    ind.innerHTML =
+                        '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Online opgeslagen</span>';
                 }
+        
             } catch (e) {
-                console.warn('Kon niet opslaan in LocalStorage:', e);
+                console.error("Firestore save fout:", e);
             }
         }
 
