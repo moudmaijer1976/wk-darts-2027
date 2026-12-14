@@ -593,6 +593,16 @@
                 <div id="picks-board"></div>
             </div>
  
+            <details class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                <summary class="cursor-pointer text-sm font-bold text-white">⚙️ Puntentelling aanpassen</summary>
+                <p class="text-[11px] text-slate-500 mt-2 mb-3">Punten per goede winnaar per ronde. Na opslaan wordt het scorebord direct opnieuw berekend voor alle deelnemers.</p>
+                <div id="points-inputs" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+                <div class="flex gap-2 mt-3">
+                    <button onclick="savePoints()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold hover:bg-emerald-400 transition">Opslaan</button>
+                    <button onclick="resetPoints()" class="px-4 py-2 rounded-xl bg-slate-800 text-sm font-semibold text-slate-300 hover:bg-slate-700 transition">Standaard (1-2-4-8-16-32-64)</button>
+                </div>
+            </details>
+ 
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
                 <h2 class="text-sm font-bold text-white mb-2">Nieuwe voorspelling invoeren</h2>
                 <div class="flex gap-2 flex-wrap">
@@ -2216,7 +2226,9 @@
             const payload = {
                 tournament: "PDC World Darts Championship 2027",
                 exportedAt: new Date().toISOString(),
-                scores: state.scores
+                scores: state.scores,
+                points: PICK_POINTS,
+                picks: Object.values(state.picks).map(pk => ({ name: pk.name, complete: pk.complete, picks: pk.picks }))
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -2239,6 +2251,17 @@
                     if (parsed && parsed.scores && parsed.scores[1] && parsed.scores[1].length === 64) {
                         state.scores = parsed.scores;
                         saveState();
+                        if (validPoints(parsed.points)) { PICK_POINTS = parsed.points.map(Number); persistPoints(PICK_POINTS); renderPointsInputs(); }
+                        if (Array.isArray(parsed.picks)) {
+                            parsed.picks.forEach(x => {
+                                if (!x || !x.name) return;
+                                const key = pickKey(x.name);
+                                const pk = { id: pickDocId(key), name: x.name, picks: normalizePicks(x.picks), complete: false };
+                                pk.complete = x.complete === true && countPicks(pk) === PICK_TOTAL;
+                                state.picks[key] = pk;
+                                savePick(pk);
+                            });
+                        }
                         renderAll();
                         showToast('Bracket succesvol geïmporteerd!', 'success');
                     } else {
@@ -2316,6 +2339,8 @@
  
         window.jumpToMatch = jumpToMatch;
  
+        window.savePoints = savePoints;
+        window.resetPoints = resetPoints;
         window.startNewPick = startNewPick;
         window.openPick = openPick;
         window.pickWinner = pickWinner;
@@ -2329,8 +2354,9 @@
         // =========================================================================
         // 8. VOORSPELLINGEN (POOL): per deelnemer een volledige bracket + scorebord
         // =========================================================================
-        // Punten per goede winnaar, per ronde (R1..Finale). Hier aan te passen.
-        const PICK_POINTS = [1, 2, 4, 8, 16, 32, 64];
+        // Punten per goede winnaar, per ronde (R1..Finale). Aanpasbaar op de tab Voorspellingen (kaart 'Puntentelling').
+        const DEFAULT_PICK_POINTS = [1, 2, 4, 8, 16, 32, 64];
+        let PICK_POINTS = DEFAULT_PICK_POINTS.slice(); // wordt overschreven door instelling in Firestore (settings/points)
         const PICK_TOTAL = 127; // 64+32+16+8+4+2+1
         const PLAYER_BY_NAME = {};
         INITIAL_R1_MATCHES.forEach(m => { PLAYER_BY_NAME[m.p1.name] = m.p1; PLAYER_BY_NAME[m.p2.name] = m.p2; });
@@ -2374,6 +2400,48 @@
             return n;
         }
  
+        function validPoints(a) {
+            return Array.isArray(a) && a.length === 7 && a.every(v => Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 1000);
+        }
+ 
+        function renderPointsInputs() {
+            const el = document.getElementById('points-inputs');
+            if (!el) return;
+            el.innerHTML = ROUNDS_META.map((m, i) => `<label class="block text-[11px] text-slate-400">${m.short}
+                <input id="points-in-${i}" type="number" min="0" max="1000" step="1" value="${PICK_POINTS[i]}"
+                    class="mt-1 w-full px-2 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-400"></label>`).join('');
+        }
+ 
+        async function persistPoints(arr) {
+            try {
+                await setDoc(doc(db, 'settings', 'points'), { points: arr, updatedAt: serverTimestamp() });
+                return true;
+            } catch (e) {
+                showToast('Opslaan puntentelling mislukt: ' + escHtml(e.code || e.message), 'error');
+                return false;
+            }
+        }
+ 
+        async function savePoints() {
+            const arr = ROUNDS_META.map((m, i) => Number(document.getElementById('points-in-' + i).value));
+            if (!validPoints(arr) || arr.some(v => !Number.isInteger(v))) { showToast('Vul voor elke ronde een geheel getal van 0 t/m 1000 in.', 'error'); return; }
+            if (await persistPoints(arr)) {
+                PICK_POINTS = arr;
+                renderPicks();
+                showToast('Puntentelling opgeslagen: ' + arr.join(' · '), 'success');
+            }
+        }
+ 
+        async function resetPoints() {
+            const arr = DEFAULT_PICK_POINTS.slice();
+            if (await persistPoints(arr)) {
+                PICK_POINTS = arr;
+                renderPointsInputs();
+                renderPicks();
+                showToast('Standaard puntentelling hersteld.', 'info');
+            }
+        }
+ 
         function scorePick(pk, tree) {
             let points = 0, correct = 0, decided = 0;
             for (let r = 1; r <= 7; r++) {
@@ -2387,6 +2455,13 @@
         }
  
         async function loadPicks() {
+            try {
+                const ps = await getDoc(doc(db, 'settings', 'points'));
+                if (ps.exists() && validPoints(ps.data().points)) PICK_POINTS = ps.data().points.map(Number);
+            } catch (e) {
+                console.error('Puntentelling laden mislukt:', e);
+            }
+            renderPointsInputs();
             try {
                 const snap = await getDocs(collection(db, 'picks'));
                 const prevActive = state.picksActive;
