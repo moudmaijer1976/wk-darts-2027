@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
- 
+
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -46,7 +46,7 @@
             color: #f3f4f6;
             overflow-x: hidden;
         }
- 
+
         /* Custom Scrollbars voor de horizontale bracket en dropdowns */
         .bracket-scroll::-webkit-scrollbar {
             height: 10px;
@@ -64,7 +64,7 @@
         .bracket-scroll::-webkit-scrollbar-thumb:hover {
             background: #475569;
         }
- 
+
         /* Verwijder pijltjes bij number inputs voor strakkere look */
         input[type=number]::-webkit-inner-spin-button,
         input[type=number]::-webkit-outer-spin-button {
@@ -74,7 +74,7 @@
         input[type=number] {
             -moz-appearance: textfield;
         }
- 
+
         /* 3-seconden gele oplicht-animatie bij 'Ga naar wedstrijd' */
         @keyframes jumpHighlight {
             0% {
@@ -95,7 +95,7 @@
             animation: jumpHighlight 3s ease-out forwards;
             border-color: #facc15 !important;
         }
- 
+
         /* Subtiele gradient header */
         .hero-gradient {
             background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.14), transparent 45%),
@@ -105,10 +105,10 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
- 
+
     <!-- Notificatie Toast Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
- 
+
     <!-- Reset Bevestiging Modal -->
     <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -131,7 +131,7 @@
             </div>
         </div>
     </div>
- 
+
     <!-- Top Navigatie & Hero Header -->
     <header class="hero-gradient border-b border-slate-800 sticky top-0 z-40 backdrop-blur-md">
         <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5">
@@ -160,7 +160,7 @@
                         </p>
                     </div>
                 </div>
- 
+
                 <!-- GLOBAL AUTOCOMPLETE SNELZOEKBALK + FOCUS-MODUS SCHAKELAAR -->
                 <div class="order-last w-full 2xl:order-none 2xl:w-auto 2xl:flex-1 2xl:max-w-2xl 2xl:mx-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     <div id="quick-search-wrapper" class="relative flex-1 min-w-0 sm:min-w-[280px]">
@@ -186,7 +186,7 @@
                                 </svg>
                             </button>
                         </div>
- 
+
                         <!-- AUTOCOMPLETE DROPDOWN MET DIRECTE SCORE-INVOER -->
                         <div id="quick-search-dropdown" class="hidden absolute left-0 right-0 mt-2 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl shadow-black/80 z-50 overflow-hidden max-h-[72vh] flex flex-col">
                             <!-- Dropdown Header -->
@@ -200,7 +200,7 @@
                             </div>
                         </div>
                     </div>
- 
+
                     <!-- FOCUS-MODUS TOGGLE KNOP -->
                     <button
                         id="focus-mode-btn"
@@ -214,21 +214,21 @@
                         <span id="focus-mode-label">Toon alleen pad van speler</span>
                     </button>
                 </div>
- 
+
                 <!-- Actieknoppen (Opslaan, JSON Export/Import, Reset) -->
                 <div class="flex flex-wrap items-center gap-2">
                     <div id="save-indicator" class="hidden xl:flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 rounded-xl">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         <span>Auto-opgeslagen</span>
                     </div>
- 
+
                     <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Download bracket als JSON bestand">
                         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                         </svg>
                         <span>Export</span>
                     </button>
- 
+
                     <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer" title="Laad eerder opgeslagen JSON bestand">
                         <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
@@ -236,7 +236,7 @@
                         <span>Import</span>
                         <input type="file" id="import-file" accept=".json" class="hidden" onchange="importJSON(event)">
                     </label>
- 
+
                     <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-xs font-medium text-rose-200 transition" title="Herstel naar actuele tussenstand van 12 dec">
                         <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
@@ -245,7 +245,7 @@
                     </button>
                 </div>
             </div>
- 
+
             <!-- Tab Navigatie -->
             <div class="flex items-center gap-2 mt-3.5 pt-3 border-t border-slate-800/80 overflow-x-auto">
                 <button id="tab-btn-bracket" onclick="switchTab('bracket')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 transition whitespace-nowrap">
@@ -254,14 +254,14 @@
                     </svg>
                     <span>Toernooi Bracket</span>
                 </button>
- 
+
                 <button id="tab-btn-schedule" onclick="switchTab('schedule')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
                     <span>Speelschema</span>
                 </button>
- 
+
                 <button id="tab-btn-dashboard" onclick="switchTab('dashboard')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
@@ -269,12 +269,12 @@
                     <span>Statistieken Dashboard</span>
                     <span id="badge-played-count" class="px-1.5 py-0.5 text-[11px] rounded-md bg-slate-700 text-emerald-400 font-mono">10/127</span>
                 </button>
- 
+
                 <button id="tab-btn-dutch" onclick="switchTab('dutch')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
                     <span class="text-base leading-none">🇳🇱</span>
                     <span>Team Nederland (18)</span>
                 </button>
- 
+
                 <button id="tab-btn-picks" onclick="switchTab('picks')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
                     <span class="text-base leading-none">🏆</span>
                     <span>Voorspellingen</span>
@@ -282,10 +282,10 @@
             </div>
         </div>
     </header>
- 
+
     <!-- MAIN CONTENT -->
     <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5">
- 
+
         <!-- ========================================================= -->
         <!-- TAB 1: INTERACTIEVE 128-SPELERS BRACKET                   -->
         <!-- ========================================================= -->
@@ -310,7 +310,7 @@
                     Terug naar volledig schema
                 </button>
             </div>
- 
+
             <!-- Filterbalk: Kwart-filters & Ronde-filters -->
             <div id="standard-filter-bar" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <!-- Kwart Filter Pills -->
@@ -332,7 +332,7 @@
                         Kwart 4 (Price / MvG)
                     </button>
                 </div>
- 
+
                 <!-- Ronde Filter Pills -->
                 <div class="flex flex-wrap items-center gap-1.5">
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1.5">Startronde:</span>
@@ -353,7 +353,7 @@
                     </button>
                 </div>
             </div>
- 
+
             <!-- Horizontaal Scrollbare Bracket Container -->
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 shadow-xl">
                 <div id="bracket-container" class="bracket-scroll overflow-x-auto pb-4">
@@ -361,7 +361,7 @@
                 </div>
             </div>
         </section>
- 
+
         <!-- ========================================================= -->
         <!-- TAB 2: LIVE STATISTIEKEN & ANALYTICS DASHBOARD            -->
         <!-- ========================================================= -->
@@ -379,12 +379,12 @@
                         De volgorde vanaf Ronde 2 wordt pas later bekendgemaakt.
                     </p>
                 </div>
- 
+
                 <!-- Dagoverzicht -->
                 <div id="schedule-day" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-6 min-w-0"></div>
             </div>
         </section>
- 
+
         <section id="view-dashboard" class="hidden space-y-6">
             <!-- KPI Kaarten -->
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -406,7 +406,7 @@
                         <div id="kpi-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
                     </div>
                 </div>
- 
+
                 <!-- KPI 2: Totaal Gespeelde Sets -->
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
                     <div class="flex items-center justify-between mb-2">
@@ -423,7 +423,7 @@
                     </div>
                     <p class="text-xs text-slate-400 mt-3" id="kpi-whitewashes">0 whitewashes (3-0 / 4-0)</p>
                 </div>
- 
+
                 <!-- KPI 3: Uitgeschakelde Seeds -->
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
                     <div class="flex items-center justify-between mb-2">
@@ -440,7 +440,7 @@
                     </div>
                     <p id="kpi-highest-seed-out" class="text-xs text-slate-400 mt-3 truncate">Hoogste uitgeschakeld: -</p>
                 </div>
- 
+
                 <!-- KPI 4: Grootste Stunt -->
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
                     <div class="flex items-center justify-between mb-2">
@@ -459,7 +459,7 @@
                     </p>
                 </div>
             </div>
- 
+
             <!-- Grafieken Rij -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Chart 1: Top 32 Seeds Status per Kwart -->
@@ -470,7 +470,7 @@
                         <canvas id="chart-seeds-quarter"></canvas>
                     </div>
                 </div>
- 
+
                 <!-- Chart 2: Nationaliteiten Overzicht -->
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col">
                     <h3 class="text-sm font-bold text-white mb-1">Deelnemers & Overlevers per Land</h3>
@@ -479,7 +479,7 @@
                         <canvas id="chart-countries"></canvas>
                     </div>
                 </div>
- 
+
                 <!-- Chart 3: Uitslagenverdeling -->
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col">
                     <h3 class="text-sm font-bold text-white mb-1">Uitslagenverdeling (Setstanden)</h3>
@@ -489,7 +489,7 @@
                     </div>
                 </div>
             </div>
- 
+
             <!-- Recente Uitslagen & Grootste Verrassingen Tabel -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Verrassingen (Upsets) -->
@@ -517,7 +517,7 @@
                         </table>
                     </div>
                 </div>
- 
+
                 <!-- Alle Voltooide Wedstrijden -->
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
                     <div class="flex items-center justify-between mb-4">
@@ -545,7 +545,7 @@
                 </div>
             </div>
         </section>
- 
+
         <!-- ========================================================= -->
         <!-- TAB 3: NEDERLANDSE DEELNEMERS TRACKER                     -->
         <!-- ========================================================= -->
@@ -573,14 +573,14 @@
                     </div>
                 </div>
             </div>
- 
+
             <!-- Grid met 18 Nederlandse spelers -->
             <div id="dutch-players-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <!-- Dynamisch gevuld -->
             </div>
         </section>
- 
- 
+
+
         <!-- ========================================================= -->
         <!-- TAB 5: VOORSPELLINGEN (POOL) + SCOREBORD                  -->
         <!-- ========================================================= -->
@@ -592,7 +592,7 @@
                 </div>
                 <div id="picks-board"></div>
             </div>
- 
+
             <details class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
                 <summary class="cursor-pointer text-sm font-bold text-white">⚙️ Puntentelling aanpassen</summary>
                 <p class="text-[11px] text-slate-500 mt-2 mb-3">Punten per goede winnaar per ronde. Na opslaan wordt het scorebord direct opnieuw berekend voor alle deelnemers.</p>
@@ -602,7 +602,7 @@
                     <button onclick="resetPoints()" class="px-4 py-2 rounded-xl bg-slate-800 text-sm font-semibold text-slate-300 hover:bg-slate-700 transition">Standaard (1-2-4-8-16-32-64)</button>
                 </div>
             </details>
- 
+
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
                 <h2 class="text-sm font-bold text-white mb-2">Nieuwe voorspelling invoeren</h2>
                 <div class="flex gap-2 flex-wrap">
@@ -613,11 +613,11 @@
                 </div>
                 <p class="text-[11px] text-slate-500 mt-2">Klik per wedstrijd op de winnaar. Die speler komt automatisch in de volgende ronde. Zodra alle 127 winnaars gekozen zijn, wordt de voorspelling definitief vergrendeld.</p>
             </div>
- 
+
             <div id="picks-editor"></div>
         </section>
     </main>
- 
+
     <!-- Footer -->
     <footer class="border-t border-slate-800/80 bg-slate-950/60 py-4 px-6 mt-auto">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
@@ -625,9 +625,9 @@
             <div>Gegevens worden automatisch opgeslagen in je browser en online</div>
         </div>
     </footer>
- 
+
     <script type="module">
- 
+
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
         import {
             getFirestore,
@@ -639,7 +639,7 @@
             getDocs,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
- 
+
         const firebaseConfig = {
           apiKey: "AIzaSyCttlXHCLEcVVmOs74IgtcPrZoyu_yh_LI",
           authDomain: "wk-darts-2027-83617.firebaseapp.com",
@@ -648,17 +648,17 @@
           messagingSenderId: "793352039244",
           appId: "1:793352039244:web:d9ade7004edd7b2d8a3de9"
         };
- 
+
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
- 
+
         console.log("Firebase verbonden");
- 
+
         // =========================================================================
         // 1. DATA & CONFIGURATIE (PDC WK DARTS 2027 - VOLLEDIGE 64 R1 WEDSTRIJDEN)
         // =========================================================================
         const STORAGE_KEY = 'pdc_wk_darts_2027_bracket_v2';
- 
+
         const ROUNDS_META = [
             { round: 1, name: 'Ronde 1', short: 'R1', format: 'Best of 5 sets', setsToWin: 3, matchCount: 64 },
             { round: 2, name: 'Ronde 2', short: 'R2', format: 'Best of 5 sets', setsToWin: 3, matchCount: 32 },
@@ -668,7 +668,7 @@
             { round: 6, name: 'Halve Finale', short: 'HF', format: 'Best of 11 sets', setsToWin: 6, matchCount: 2 },
             { round: 7, name: 'Finale', short: 'FIN', format: 'Best of 13 sets', setsToWin: 7, matchCount: 1 }
         ];
- 
+
         const COUNTRY_INFO = {
             'ENG': { flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', name: 'Engeland' },
             'NED': { flag: '🇳🇱', name: 'Nederland' },
@@ -703,7 +703,7 @@
             'KEN': { flag: '🇰🇪', name: 'Kenia' },
             'RSA': { flag: '🇿🇦', name: 'Zuid-Afrika' }
         };
- 
+
         // Exacte 64 Ronde 1 wedstrijden + tussenstand t/m 12 december 2026
         const INITIAL_R1_MATCHES = [
             // KWART 1 - SECTIE 1
@@ -715,7 +715,7 @@
             { q: 1, s: 1, p1: { name: "Ian White", seed: null, country: "ENG" }, p2: { name: "Kam Weng Cheng", seed: null, country: "MAC" }, s1: null, s2: null },
             { q: 1, s: 1, p1: { name: "Kevin Doets", seed: 17, country: "NED" }, p2: { name: "Dawid Herberg", seed: null, country: "POL" }, s1: null, s2: null },
             { q: 1, s: 1, p1: { name: "Connor Scutt", seed: null, country: "ENG" }, p2: { name: "Carl Wilson", seed: null, country: "ENG" }, s1: null, s2: null },
- 
+
             // KWART 1 - SECTIE 2
             { q: 1, s: 2, p1: { name: "James Wade", seed: 8, country: "ENG" }, p2: { name: "Beau Greaves", seed: null, country: "ENG" }, s1: 0, s2: 3 },
             { q: 1, s: 2, p1: { name: "Gabriel Clemens", seed: null, country: "GER" }, p2: { name: "Mal Cuming", seed: null, country: "AUS" }, s1: null, s2: null },
@@ -725,7 +725,7 @@
             { q: 1, s: 2, p1: { name: "Callan Rydz", seed: null, country: "ENG" }, p2: { name: "Kaya Baysal", seed: null, country: "TUR" }, s1: 3, s2: 0 },
             { q: 1, s: 2, p1: { name: "Rob Cross", seed: 24, country: "ENG" }, p2: { name: "Derek Coulson", seed: null, country: "WAL" }, s1: null, s2: null },
             { q: 1, s: 2, p1: { name: "Ricardo Pietreczko", seed: null, country: "GER" }, p2: { name: "Daniel Klose", seed: null, country: "GER" }, s1: null, s2: null },
- 
+
             // KWART 2 - SECTIE 3
             { q: 2, s: 3, p1: { name: "Luke Humphries", seed: 4, country: "ENG" }, p2: { name: "Owen Bates", seed: null, country: "ENG" }, s1: null, s2: null },
             { q: 2, s: 3, p1: { name: "Bradley Brooks", seed: null, country: "ENG" }, p2: { name: "Paul Krohne", seed: null, country: "GER" }, s1: null, s2: null },
@@ -735,7 +735,7 @@
             { q: 2, s: 3, p1: { name: "James Hurrell", seed: null, country: "ENG" }, p2: { name: "Charlie Manby", seed: null, country: "ENG" }, s1: null, s2: null },
             { q: 2, s: 3, p1: { name: "Jermaine Wattimena", seed: 20, country: "NED" }, p2: { name: "Jesús Salate", seed: null, country: "ARG" }, s1: null, s2: null },
             { q: 2, s: 3, p1: { name: "Ricky Evans", seed: null, country: "ENG" }, p2: { name: "Darryl Pilgrim", seed: null, country: "ENG" }, s1: null, s2: null },
- 
+
             // KWART 2 - SECTIE 4
             { q: 2, s: 4, p1: { name: "Jonny Clayton", seed: 5, country: "WAL" }, p2: { name: "Joe Hunt", seed: null, country: "ENG" }, s1: null, s2: null },
             { q: 2, s: 4, p1: { name: "Cristo Reyes", seed: null, country: "ESP" }, p2: { name: "Archie Self", seed: null, country: "ENG" }, s1: null, s2: null },
@@ -745,7 +745,7 @@
             { q: 2, s: 4, p1: { name: "Karel Sedláček", seed: null, country: "CZE" }, p2: { name: "David Munyua", seed: null, country: "KEN" }, s1: null, s2: null },
             { q: 2, s: 4, p1: { name: "Krzysztof Ratajski", seed: 21, country: "POL" }, p2: { name: "Jim Long", seed: null, country: "CAN" }, s1: null, s2: null },
             { q: 2, s: 4, p1: { name: "Sebastian Białecki", seed: null, country: "POL" }, p2: { name: "Christian Perez", seed: null, country: "PHI" }, s1: null, s2: null },
- 
+
             // KWART 3 - SECTIE 5
             { q: 3, s: 5, p1: { name: "Gian van Veen", seed: 2, country: "NED" }, p2: { name: "Fred Krueger", seed: null, country: "USA" }, s1: null, s2: null },
             { q: 3, s: 5, p1: { name: "Peter Wright", seed: null, country: "SCO" }, p2: { name: "Henry Coates", seed: null, country: "ENG" }, s1: null, s2: null },
@@ -755,7 +755,7 @@
             { q: 3, s: 5, p1: { name: "Justin Hood", seed: null, country: "ENG" }, p2: { name: "Daniel Larsson", seed: null, country: "SWE" }, s1: null, s2: null },
             { q: 3, s: 5, p1: { name: "Gary Anderson", seed: 18, country: "SCO" }, p2: { name: "Jurjen van der Velde", seed: null, country: "NED" }, s1: null, s2: null },
             { q: 3, s: 5, p1: { name: "Michael Smith", seed: null, country: "ENG" }, p2: { name: "Brody Klinge", seed: null, country: "AUS" }, s1: null, s2: null },
- 
+
             // KWART 3 - SECTIE 6
             { q: 3, s: 6, p1: { name: "Ross Smith", seed: 7, country: "ENG" }, p2: { name: "Rusty-Jake Rodriguez", seed: null, country: "AUT" }, s1: null, s2: null },
             { q: 3, s: 6, p1: { name: "Robert Owen", seed: null, country: "WAL" }, p2: { name: "David Cameron", seed: null, country: "CAN" }, s1: null, s2: null },
@@ -765,7 +765,7 @@
             { q: 3, s: 6, p1: { name: "Lukas Wenig", seed: null, country: "GER" }, p2: { name: "Vicky Pruim", seed: null, country: "SWE" }, s1: null, s2: null },
             { q: 3, s: 6, p1: { name: "Dirk van Duijvenbode", seed: 23, country: "NED" }, p2: { name: "Rudie van Staden", seed: null, country: "RSA" }, s1: null, s2: null },
             { q: 3, s: 6, p1: { name: "Raymond van Barneveld", seed: null, country: "NED" }, p2: { name: "Gemma Hayter", seed: null, country: "ENG" }, s1: null, s2: null },
- 
+
             // KWART 4 - SECTIE 7
             { q: 4, s: 7, p1: { name: "Gerwyn Price", seed: 3, country: "WAL" }, p2: { name: "Raymond Smith", seed: null, country: "AUS" }, s1: null, s2: null },
             { q: 4, s: 7, p1: { name: "Alan Soutar", seed: null, country: "SCO" }, p2: { name: "Alexander Merkx", seed: null, country: "NED" }, s1: null, s2: null },
@@ -775,7 +775,7 @@
             { q: 4, s: 7, p1: { name: "Michael Mansell", seed: null, country: "IRL" }, p2: { name: "Cameron Crabtree", seed: null, country: "ENG" }, s1: null, s2: null },
             { q: 4, s: 7, p1: { name: "Luke Woodhouse", seed: 19, country: "ENG" }, p2: { name: "Ben Robb", seed: null, country: "NZL" }, s1: null, s2: null },
             { q: 4, s: 7, p1: { name: "Richard Veenstra", seed: null, country: "NED" }, p2: { name: "Man Lok Leung", seed: null, country: "HKG" }, s1: null, s2: null },
- 
+
             // KWART 4 - SECTIE 8
             { q: 4, s: 8, p1: { name: "Michael van Gerwen", seed: 6, country: "NED" }, p2: { name: "José Marques", seed: null, country: "POR" }, s1: null, s2: null },
             { q: 4, s: 8, p1: { name: "Keane Barry", seed: null, country: "IRL" }, p2: { name: "Fallon Sherrock", seed: null, country: "ENG" }, s1: null, s2: null },
@@ -786,7 +786,7 @@
             { q: 4, s: 8, p1: { name: "Damon Heta", seed: 22, country: "AUS" }, p2: { name: "Anton Östlund", seed: null, country: "SWE" }, s1: null, s2: null },
             { q: 4, s: 8, p1: { name: "Dave Chisnall", seed: null, country: "ENG" }, p2: { name: "Lisa Ashton", seed: null, country: "ENG" }, s1: null, s2: null }
         ];
- 
+
         // =========================================================================
         // 2. APPLICATIE STATE & DOORSTROOM-ENGINE
         // =========================================================================
@@ -806,13 +806,13 @@
             picksRound: 1,
             picksDeleteArm: null
         };
- 
+
         let charts = {
             seedsQuarter: null,
             countries: null,
             scoreDist: null
         };
- 
+
         function createInitialScores() {
             const scores = {};
             for (let r = 1; r <= 7; r++) {
@@ -831,13 +831,13 @@
             }
             return scores;
         }
- 
+
         const BRACKET_REF = doc(db, "bracket", "current");
- 
+
         function isValidScores(s) {
             return s && s[1] && s[1].length === 64;
         }
- 
+
         async function loadState() {
             // 1. Firestore (bron van waarheid)
             try {
@@ -850,7 +850,7 @@
                 console.error("Firestore lezen mislukt:", e);
                 showToast("Kon niet uit Firebase laden: " + e.code, "error");
             }
- 
+
             // 2. Fallback: lokale backup
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -864,14 +864,14 @@
             } catch (e) {
                 console.warn("Lokale backup onleesbaar:", e);
             }
- 
+
             // 3. Startstand
             state.scores = createInitialScores();
         }
- 
+
         async function saveState() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({ scores: state.scores }));
- 
+
             const ind = document.getElementById('save-indicator');
             try {
                 await setDoc(BRACKET_REF, {
@@ -885,19 +885,19 @@
                 if (ind) ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span><span>Alleen lokaal opgeslagen</span>';
             }
         }
- 
+
         function computeTournamentTree() {
             const tree = {};
- 
+
             for (let r = 1; r <= 7; r++) {
                 const meta = ROUNDS_META[r - 1];
                 tree[r] = [];
- 
+
                 for (let i = 0; i < meta.matchCount; i++) {
                     let p1 = null;
                     let p2 = null;
                     let quarter = 1;
- 
+
                     if (r === 1) {
                         p1 = INITIAL_R1_MATCHES[i].p1;
                         p2 = INITIAL_R1_MATCHES[i].p2;
@@ -914,15 +914,15 @@
                             quarter = 0;
                         }
                     }
- 
+
                     const scoreObj = state.scores[r][i] || { s1: null, s2: null };
                     const s1 = p1 ? scoreObj.s1 : null;
                     const s2 = p2 ? scoreObj.s2 : null;
- 
+
                     let winner = null;
                     let loser = null;
                     let isCompleted = false;
- 
+
                     if (p1 && p2 && s1 !== null && s2 !== null) {
                         if (s1 === meta.setsToWin && s2 < meta.setsToWin) {
                             winner = p1;
@@ -934,7 +934,7 @@
                             isCompleted = true;
                         }
                     }
- 
+
                     tree[r].push({
                         id: `match-r${r}-i${i}`,
                         round: r,
@@ -951,19 +951,19 @@
                     });
                 }
             }
- 
+
             return tree;
         }
- 
+
         function updateMatchScore(round, index, playerNum, rawValue, skipDropdownRefresh = false) {
             const meta = ROUNDS_META[round - 1];
             let val = rawValue === '' ? null : parseInt(rawValue, 10);
- 
+
             if (val !== null) {
                 if (isNaN(val) || val < 0) val = 0;
                 if (val > meta.setsToWin) val = meta.setsToWin;
             }
- 
+
             if (playerNum === 1) {
                 state.scores[round][index].s1 = val;
                 if (val === meta.setsToWin && state.scores[round][index].s2 === null) {
@@ -981,21 +981,21 @@
                     state.scores[round][index].s1 = meta.setsToWin - 1;
                 }
             }
- 
+
             cleanupDownstreamScores(round);
             saveState();
             renderAll();
- 
+
             if (!skipDropdownRefresh && state.searchQuery.trim().length >= 2) {
                 renderQuickSearchDropdown();
             }
         }
- 
+
         // -------------------------------------------------------------------------
         // Enter in een scoreveld: opslaan en cursor naar het volgende veld
         // -------------------------------------------------------------------------
         let pendingFocusId = null;
- 
+
         function applyPendingFocus() {
             if (!pendingFocusId) return;
             const el = document.getElementById(pendingFocusId);
@@ -1005,53 +1005,53 @@
             }
             pendingFocusId = null;
         }
- 
+
         function handleScoreKey(event, round, index, playerNum) {
             if (event.key !== 'Enter') return;
             event.preventDefault();
- 
+
             if (playerNum === 1) {
                 pendingFocusId = event.target.id.replace(/-1$/, '-2');
             }
- 
+
             // blur() vuurt onchange af (als de waarde gewijzigd is) -> updateMatchScore -> renderAll,
             // en renderAll zet daarna de focus via applyPendingFocus()
             event.target.blur();
- 
+
             // Als de waarde niet gewijzigd was, is er geen render geweest: focus alsnog zetten
             applyPendingFocus();
         }
- 
+
         // Direct opslaan vanuit de autocomplete dropdown (met beide inputs tegelijk)
         function saveQuickDropdownScore(round, index) {
             const inp1 = document.getElementById(`qs-inp-${round}-${index}-1`);
             const inp2 = document.getElementById(`qs-inp-${round}-${index}-2`);
             if (!inp1 || !inp2) return;
- 
+
             const meta = ROUNDS_META[round - 1];
             let v1 = inp1.value === '' ? null : parseInt(inp1.value, 10);
             let v2 = inp2.value === '' ? null : parseInt(inp2.value, 10);
- 
+
             if (v1 !== null) v1 = Math.max(0, Math.min(meta.setsToWin, v1));
             if (v2 !== null) v2 = Math.max(0, Math.min(meta.setsToWin, v2));
- 
+
             // Slim aanvullen als slechts één kant is ingevuld met het winnende aantal sets
             if (v1 === meta.setsToWin && v2 === null) v2 = 0;
             if (v2 === meta.setsToWin && v1 === null) v1 = 0;
- 
+
             state.scores[round][index] = { s1: v1, s2: v2 };
             cleanupDownstreamScores(round);
             saveState();
             renderAll();
             renderQuickSearchDropdown();
- 
+
             if (v1 === meta.setsToWin || v2 === meta.setsToWin) {
                 showToast(`Uitslag opgeslagen (${v1}-${v2})! Winnaar doorgeschoven.`, 'success');
             } else {
                 showToast(`Tussenstand (${v1 ?? '-'}-${v2 ?? '-'}) bijgewerkt.`, 'info');
             }
         }
- 
+
         function cleanupDownstreamScores(changedRound) {
             const tree = computeTournamentTree();
             for (let r = changedRound + 1; r <= 7; r++) {
@@ -1063,7 +1063,7 @@
                 }
             }
         }
- 
+
         // =========================================================================
         // 3. AUTOCOMPLETE SNELZOEK & FOCUS-MODUS ENGINE
         // =========================================================================
@@ -1073,7 +1073,7 @@
                 m => m.p1.name.toLowerCase() === lower || m.p2.name.toLowerCase() === lower
             );
         }
- 
+
         function handleQuickSearchInput(val) {
             state.searchQuery = val;
             const clearBtn = document.getElementById('quick-search-clear');
@@ -1082,7 +1082,7 @@
             } else {
                 clearBtn.classList.add('hidden');
             }
- 
+
             if (val.trim().length >= 2) {
                 renderQuickSearchDropdown();
                 openQuickSearchDropdown();
@@ -1090,22 +1090,22 @@
                 closeQuickSearchDropdown();
             }
         }
- 
+
         function handleQuickSearchFocus() {
             if (state.searchQuery.trim().length >= 2) {
                 renderQuickSearchDropdown();
                 openQuickSearchDropdown();
             }
         }
- 
+
         function openQuickSearchDropdown() {
             document.getElementById('quick-search-dropdown').classList.remove('hidden');
         }
- 
+
         function closeQuickSearchDropdown() {
             document.getElementById('quick-search-dropdown').classList.add('hidden');
         }
- 
+
         function clearQuickSearch() {
             state.searchQuery = '';
             document.getElementById('global-player-search').value = '';
@@ -1115,21 +1115,21 @@
                 exitFocusMode();
             }
         }
- 
+
         function renderQuickSearchDropdown() {
             const query = state.searchQuery.trim().toLowerCase();
             const listEl = document.getElementById('dropdown-results-list');
             const statusEl = document.getElementById('dropdown-status-text');
- 
+
             if (query.length < 2) {
                 closeQuickSearchDropdown();
                 return;
             }
- 
+
             const tree = computeTournamentTree();
             const matchedMatches = [];
             const matchedPlayersSet = new Set();
- 
+
             // Zoek door alle 7 rondes heen naar wedstrijden met deze speler
             for (let r = 1; r <= 7; r++) {
                 tree[r].forEach(m => {
@@ -1137,13 +1137,13 @@
                     const p2Hit = m.p2 && m.p2.name.toLowerCase().includes(query);
                     if (p1Hit) matchedPlayersSet.add(m.p1.name);
                     if (p2Hit) matchedPlayersSet.add(m.p2.name);
- 
+
                     if (p1Hit || p2Hit) {
                         matchedMatches.push(m);
                     }
                 });
             }
- 
+
             // Update geselecteerde speler voor Focus-modus knop
             const matchedPlayers = Array.from(matchedPlayersSet);
             const focusBtn = document.getElementById('focus-mode-btn');
@@ -1160,7 +1160,7 @@
                     document.getElementById('focus-mode-label').textContent = 'Toon alleen pad van speler';
                 }
             }
- 
+
             if (matchedMatches.length === 0) {
                 statusEl.textContent = `Geen resultaten voor "${state.searchQuery}"`;
                 listEl.innerHTML = `
@@ -1170,9 +1170,9 @@
                 `;
                 return;
             }
- 
+
             statusEl.innerHTML = `<span class="text-emerald-400 font-bold">${matchedMatches.length}</span> ${matchedMatches.length === 1 ? 'wedstrijd' : 'wedstrijden'} gevonden`;
- 
+
             listEl.innerHTML = matchedMatches.map(m => {
                 const meta = ROUNDS_META[m.round - 1];
                 const canEdit = Boolean(m.p1 && m.p2);
@@ -1180,11 +1180,11 @@
                 const p2Name = m.p2 ? `${m.p2.seed ? `(${m.p2.seed}) ` : ''}${m.p2.name}` : 'Winnaar vorige ronde';
                 const p1Flag = m.p1 ? (COUNTRY_INFO[m.p1.country]?.flag || '') : '⏳';
                 const p2Flag = m.p2 ? (COUNTRY_INFO[m.p2.country]?.flag || '') : '⏳';
- 
+
                 const p1Match = m.p1 && m.p1.name.toLowerCase().includes(query);
                 const p2Match = m.p2 && m.p2.name.toLowerCase().includes(query);
                 const targetPlayer = p1Match ? m.p1.name : (p2Match ? m.p2.name : '');
- 
+
                 return `
                     <div class="p-3.5 hover:bg-slate-800/50 transition flex flex-col gap-2.5">
                         <!-- Bovenste regel: Ronde badge + Kwart + Actieknoppen -->
@@ -1197,7 +1197,7 @@
                                     ${m.quarter > 0 ? `Kwart ${m.quarter} • ` : ''}First to ${m.setsToWin} sets
                                 </span>
                             </div>
- 
+
                             <div class="flex items-center gap-1.5">
                                 ${targetPlayer ? `
                                     <button onclick="activateFocusForPlayer('${targetPlayer.replace(/'/g, "\\'")}')"
@@ -1215,7 +1215,7 @@
                                 </button>
                             </div>
                         </div>
- 
+
                         <!-- Onderste regel: Spelers + Directe Score-invoer -->
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2">
                             <div class="flex-1 min-w-0 space-y-1">
@@ -1228,7 +1228,7 @@
                                     <span class="truncate">${p2Name}</span>
                                 </div>
                             </div>
- 
+
                             <!-- Directe invulvelden + Opslaan knop -->
                             <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
                                 <input type="number"
@@ -1260,34 +1260,34 @@
                 `;
             }).join('');
         }
- 
+
         // Springt vanuit de dropdown direct naar de wedstrijd in de bracket en laat hem 3 sec geel oplichten
         function jumpToMatch(round, index, quarter) {
             closeQuickSearchDropdown();
- 
+
             // Schakel naar Bracket tab als we op Dashboard of Team NL zitten
             if (state.activeTab !== 'bracket') {
                 switchTab('bracket');
             }
- 
+
             // Schakel focus-modus uit zodat het normale kwart zichtbaar is
             if (state.focusMode) {
                 state.focusMode = false;
                 updateFocusUI();
             }
- 
+
             // Zet kwart-filter op het juiste kwart (of 'all' voor HF/Finale)
             if (quarter >= 1 && quarter <= 4) {
                 setQuarterFilter(String(quarter));
             } else {
                 setQuarterFilter('all');
             }
- 
+
             // Zorg dat startronde niet hoger staat dan de gezochte wedstrijd
             if (state.roundFilter > round) {
                 setRoundFilter(1);
             }
- 
+
             // Scroll naar het kaartje en voeg 3s highlight animatie toe
             requestAnimationFrame(() => {
                 const card = document.getElementById(`match-r${round}-i${index}`);
@@ -1296,20 +1296,20 @@
                     card.classList.remove('match-jump-highlight');
                     void card.offsetWidth; // Force reflow voor herstart animatie
                     card.classList.add('match-jump-highlight');
- 
+
                     // Focus automatisch op het eerste lege scoreveld
                     const firstInput = card.querySelector('input[type="number"]:not([disabled])');
                     if (firstInput) {
                         setTimeout(() => firstInput.focus(), 350);
                     }
- 
+
                     setTimeout(() => {
                         card.classList.remove('match-jump-highlight');
                     }, 3100);
                 }
             });
         }
- 
+
         // Focus-modus activeren / deactiveren
         function toggleFocusMode() {
             if (state.focusMode) {
@@ -1318,36 +1318,36 @@
                 activateFocusForPlayer(state.selectedPlayerName);
             }
         }
- 
+
         function activateFocusForPlayer(playerName) {
             const r1Idx = findPlayerR1Index(playerName);
             if (r1Idx === -1) return;
- 
+
             state.selectedPlayerName = playerName;
             state.focusMode = true;
             closeQuickSearchDropdown();
- 
+
             if (state.activeTab !== 'bracket') {
                 switchTab('bracket');
             }
- 
+
             updateFocusUI();
             renderBracket(computeTournamentTree());
         }
- 
+
         function exitFocusMode() {
             state.focusMode = false;
             updateFocusUI();
             renderBracket(computeTournamentTree());
         }
- 
+
         function updateFocusUI() {
             const btn = document.getElementById('focus-mode-btn');
             const label = document.getElementById('focus-mode-label');
             const banner = document.getElementById('focus-banner');
             const standardBar = document.getElementById('standard-filter-bar');
             const playerDisplay = document.getElementById('focus-player-display');
- 
+
             if (state.focusMode && state.selectedPlayerName) {
                 btn.disabled = false;
                 btn.className = 'inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition shrink-0 bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/20';
@@ -1365,7 +1365,7 @@
                 standardBar.classList.remove('hidden');
             }
         }
- 
+
         // Sluit dropdown bij klik buiten zoekbalk
         document.addEventListener('click', (e) => {
             const wrapper = document.getElementById('quick-search-wrapper');
@@ -1373,34 +1373,34 @@
                 closeQuickSearchDropdown();
             }
         });
- 
+
         // =========================================================================
         // 4. RENDEREN VAN DE INTERACTIEVE BRACKET (NORMAAL & FOCUS-MODUS)
         // =========================================================================
         function renderBracket(tree) {
             const container = document.getElementById('bracket-container');
- 
+
             // Als Focus-modus actief is: toon uitsluitend de 7 opeenvolgende wedstrijden op het pad van de gekozen speler
             if (state.focusMode && state.selectedPlayerName) {
                 renderFocusedPlayerPath(tree, container, state.selectedPlayerName);
                 return;
             }
- 
+
             const qFilter = state.quarterFilter;
             const startRound = state.roundFilter;
- 
+
             let html = `<div class="inline-flex items-stretch gap-6 min-w-max py-2 px-1">`;
- 
+
             for (let r = startRound; r <= 7; r++) {
                 const meta = ROUNDS_META[r - 1];
                 let matches = tree[r];
- 
+
                 // Filter op kwart voor rondes 1 t/m 5
                 if (qFilter !== 'all' && r <= 5) {
                     const qNum = parseInt(qFilter, 10);
                     matches = matches.filter(m => m.quarter === qNum);
                 }
- 
+
                 html += `
                     <div class="w-[275px] flex flex-col">
                         <!-- Kolom Header -->
@@ -1413,11 +1413,11 @@
                                 First to ${meta.setsToWin}
                             </span>
                         </div>
- 
+
                         <!-- Wedstrijden in deze kolom -->
                         <div class="flex-1 flex flex-col justify-around gap-3">
                 `;
- 
+
                 matches.forEach(m => {
                     if (r === 1 && m.index % 8 === 0) {
                         const secNum = (m.index / 8) + 1;
@@ -1428,18 +1428,18 @@
                             </div>
                         `;
                     }
- 
+
                     html += renderMatchCard(m);
                 });
- 
+
                 html += `</div></div>`;
             }
- 
+
             html += renderChampionColumn(tree);
             html += `</div>`;
             container.innerHTML = html;
         }
- 
+
         // Focus-modus: Horizontale lijn van exact 7 wedstrijden op het pad van deze speler
         function renderFocusedPlayerPath(tree, container, playerName) {
             const r1Index = findPlayerR1Index(playerName);
@@ -1447,15 +1447,15 @@
                 exitFocusMode();
                 return;
             }
- 
+
             let html = `<div class="inline-flex items-stretch gap-6 min-w-max py-4 px-2">`;
- 
+
             for (let r = 1; r <= 7; r++) {
                 const meta = ROUNDS_META[r - 1];
                 // De index op het pad in ronde r is Math.floor(r1Index / 2^(r-1))
                 const pathMatchIndex = Math.floor(r1Index / Math.pow(2, r - 1));
                 const m = tree[r][pathMatchIndex];
- 
+
                 // Bepaal potentiële tegenstander als deze nog niet vaststaat
                 let previewOpponentText = 'Winnaar voorronde';
                 if (!m.p1 || !m.p2) {
@@ -1465,7 +1465,7 @@
                         previewOpponentText = `Winnaar ${feeder.p1.name.split(' ').pop()} / ${feeder.p2.name.split(' ').pop()}`;
                     }
                 }
- 
+
                 html += `
                     <div class="w-[290px] flex flex-col">
                         <div class="bg-slate-950/95 border border-amber-500/30 rounded-xl px-3.5 py-2.5 mb-4 flex items-center justify-between">
@@ -1483,22 +1483,22 @@
                     </div>
                 `;
             }
- 
+
             html += renderChampionColumn(tree);
             html += `</div>`;
             container.innerHTML = html;
         }
- 
+
         function renderMatchCard(m, highlightPlayerName = null, customPlaceholder = 'Winnaar vorige ronde') {
             const p1Won = m.isCompleted && m.winner === m.p1;
             const p2Won = m.isCompleted && m.winner === m.p2;
             const p1Lost = m.isCompleted && m.winner === m.p2;
             const p2Lost = m.isCompleted && m.winner === m.p1;
             const canEdit = Boolean(m.p1 && m.p2);
- 
+
             const p1Focus = highlightPlayerName && m.p1 && m.p1.name === highlightPlayerName;
             const p2Focus = highlightPlayerName && m.p2 && m.p2.name === highlightPlayerName;
- 
+
             return `
                 <div id="${m.id}" class="bg-slate-900 border ${highlightPlayerName ? 'border-amber-500/40' : (m.isCompleted ? 'border-slate-700/90' : 'border-slate-800')} rounded-xl overflow-hidden shadow-md hover:border-slate-600 transition">
                     <!-- Speler 1 Rij -->
@@ -1515,7 +1515,7 @@
                             onchange="updateMatchScore(${m.round}, ${m.index}, 1, this.value)"
                             class="w-9 h-7 text-center font-mono text-xs font-bold rounded-lg border ${p1Won ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-white border-slate-700 focus:border-emerald-400'} disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none">
                     </div>
- 
+
                     <!-- Speler 2 Rij -->
                     <div class="flex items-center justify-between px-2.5 py-2 ${p2Won ? 'bg-emerald-500/15' : (p2Focus ? 'bg-amber-500/10' : '')} ${p2Lost ? 'opacity-45' : ''}">
                         <div class="flex items-center gap-2 min-w-0 pr-2">
@@ -1533,11 +1533,11 @@
                 </div>
             `;
         }
- 
+
         function renderChampionColumn(tree) {
             const finalMatch = tree[7][0];
             const champion = finalMatch ? finalMatch.winner : null;
- 
+
             return `
                 <div class="w-[260px] flex flex-col">
                     <div class="bg-gradient-to-r from-amber-500/20 to-yellow-600/10 border border-amber-500/40 rounded-xl px-3.5 py-2.5 mb-4">
@@ -1567,7 +1567,7 @@
                 </div>
             `;
         }
- 
+
         function renderPlayerBadge(player, isWinner, placeholderText = 'Winnaar vorige ronde') {
             if (!player) {
                 return `<span class="text-xs text-slate-500 italic truncate">${placeholderText}</span>`;
@@ -1577,7 +1577,7 @@
                 ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 font-mono text-[10px] font-bold shrink-0">(${player.seed})</span>`
                 : '';
             const isDutch = player.country === 'NED';
- 
+
             return `
                 <span class="text-sm leading-none shrink-0" title="${COUNTRY_INFO[player.country]?.name || player.country}">${flag}</span>
                 ${seedHtml}
@@ -1586,7 +1586,7 @@
                 </span>
             `;
         }
- 
+
         // =========================================================================
         // 5. STATISTIEKEN & ANALYTICS DASHBOARD
         // =========================================================================
@@ -1596,16 +1596,16 @@
             let whitewashes = 0;
             const completedMatches = [];
             const upsets = [];
- 
+
             for (let r = 1; r <= 7; r++) {
                 tree[r].forEach(m => {
                     if (m.isCompleted) {
                         playedCount++;
                         totalSets += (m.s1 + m.s2);
                         if (m.s1 === 0 || m.s2 === 0) whitewashes++;
- 
+
                         completedMatches.push(m);
- 
+
                         const wSeed = m.winner.seed || 999;
                         const lSeed = m.loser.seed || 999;
                         if (lSeed < wSeed) {
@@ -1622,23 +1622,23 @@
                     }
                 });
             }
- 
+
             document.getElementById('badge-played-count').textContent = `${playedCount}/127`;
- 
+
             const pct = Math.round((playedCount / 127) * 100);
             document.getElementById('kpi-matches-played').textContent = `${playedCount} / 127`;
             document.getElementById('kpi-matches-pct').textContent = `(${pct}%)`;
             document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
- 
+
             const avgSets = playedCount > 0 ? (totalSets / playedCount).toFixed(1) : '0.0';
             document.getElementById('kpi-total-sets').textContent = totalSets;
             document.getElementById('kpi-avg-sets').textContent = `gem. ${avgSets} per duel`;
             document.getElementById('kpi-whitewashes').textContent = `${whitewashes} whitewashes (zonder setverlies)`;
- 
+
             const eliminatedSeeds = [];
             const activeSeedsByQuarter = { 1: 0, 2: 0, 3: 0, 4: 0 };
             const outSeedsByQuarter = { 1: 0, 2: 0, 3: 0, 4: 0 };
- 
+
             INITIAL_R1_MATCHES.forEach(m => {
                 const seededPlayer = m.p1.seed ? m.p1 : (m.p2.seed ? m.p2 : null);
                 if (seededPlayer) {
@@ -1651,14 +1651,14 @@
                     }
                 }
             });
- 
+
             eliminatedSeeds.sort((a, b) => a.seed - b.seed);
             document.getElementById('kpi-seeds-out').textContent = `${eliminatedSeeds.length} / 32`;
             document.getElementById('kpi-seeds-left').textContent = `${32 - eliminatedSeeds.length} nog actief`;
             document.getElementById('kpi-highest-seed-out').textContent = eliminatedSeeds.length > 0
                 ? `Hoogste uitgeschakeld: (${eliminatedSeeds[0].seed}) ${eliminatedSeeds[0].name}`
                 : 'Hoogste uitgeschakeld: Nog geen';
- 
+
             upsets.sort((a, b) => (a.loser.seed || 99) - (b.loser.seed || 99));
             if (upsets.length > 0) {
                 const topUpset = upsets[0];
@@ -1668,7 +1668,7 @@
                 document.getElementById('kpi-biggest-upset-title').textContent = 'Nog geen upsets';
                 document.getElementById('kpi-biggest-upset-sub').textContent = 'Alle geplaatste spelers zijn nog door';
             }
- 
+
             const upsetsBody = document.getElementById('table-upsets');
             if (upsets.length === 0) {
                 upsetsBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 italic">Nog geen geplaatste spelers uitgeschakeld</td></tr>`;
@@ -1686,7 +1686,7 @@
                     </tr>
                 `).join('');
             }
- 
+
             document.getElementById('completed-table-badge').textContent = `${completedMatches.length} duels`;
             const compBody = document.getElementById('table-completed');
             if (completedMatches.length === 0) {
@@ -1707,16 +1707,16 @@
                     </tr>
                 `).join('');
             }
- 
+
             updateCharts(activeSeedsByQuarter, outSeedsByQuarter, completedMatches);
         }
- 
+
         function updateCharts(activeSeedsByQuarter, outSeedsByQuarter, completedMatches) {
             if (typeof Chart === 'undefined') return;
- 
+
             Chart.defaults.color = '#94a3b8';
             Chart.defaults.font.family = 'Inter, sans-serif';
- 
+
             const ctx1 = document.getElementById('chart-seeds-quarter');
             if (ctx1) {
                 if (charts.seedsQuarter) charts.seedsQuarter.destroy();
@@ -1752,10 +1752,10 @@
                     }
                 });
             }
- 
+
             const countryStats = {};
             const eliminatedNames = new Set(completedMatches.map(m => m.loser.name));
- 
+
             INITIAL_R1_MATCHES.forEach(m => {
                 [m.p1, m.p2].forEach(p => {
                     if (!countryStats[p.country]) {
@@ -1767,11 +1767,11 @@
                     }
                 });
             });
- 
+
             const sortedCountries = Object.entries(countryStats)
                 .sort((a, b) => b[1].total - a[1].total)
                 .slice(0, 7);
- 
+
             const ctx2 = document.getElementById('chart-countries');
             if (ctx2) {
                 if (charts.countries) charts.countries.destroy();
@@ -1807,11 +1807,11 @@
                     }
                 });
             }
- 
+
             let margin0 = 0;
             let margin1 = 0;
             let marginOther = 0;
- 
+
             completedMatches.forEach(m => {
                 const diff = Math.abs(m.s1 - m.s2);
                 const minSets = Math.min(m.s1, m.s2);
@@ -1819,7 +1819,7 @@
                 else if (diff === 1) margin1++;
                 else marginOther++;
             });
- 
+
             const ctx3 = document.getElementById('chart-score-dist');
             if (ctx3) {
                 if (charts.scoreDist) charts.scoreDist.destroy();
@@ -1846,28 +1846,28 @@
                 });
             }
         }
- 
+
         // =========================================================================
         // 6. TEAM NEDERLAND TRACKER
         // =========================================================================
         function renderDutchTracker(tree) {
             const dutchPlayers = [];
- 
+
             INITIAL_R1_MATCHES.forEach(m => {
                 if (m.p1.country === 'NED') dutchPlayers.push({ ...m.p1, quarter: m.q, section: m.s });
                 if (m.p2.country === 'NED') dutchPlayers.push({ ...m.p2, quarter: m.q, section: m.s });
             });
- 
+
             dutchPlayers.sort((a, b) => {
                 if (a.seed && b.seed) return a.seed - b.seed;
                 if (a.seed) return -1;
                 if (b.seed) return 1;
                 return a.name.localeCompare(b.name);
             });
- 
+
             let activeCount = 0;
             let eliminatedCount = 0;
- 
+
             const cardsHtml = dutchPlayers.map(player => {
                 let status = 'Nog te spelen';
                 let statusBadgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
@@ -1876,21 +1876,21 @@
                 let setsWon = 0;
                 let setsLost = 0;
                 let isEliminated = false;
- 
+
                 for (let r = 1; r <= 7; r++) {
                     const match = tree[r].find(m => (m.p1 && m.p1.name === player.name) || (m.p2 && m.p2.name === player.name));
                     if (!match) break;
- 
+
                     const isP1 = match.p1 && match.p1.name === player.name;
                     const opp = isP1 ? match.p2 : match.p1;
                     const mySets = isP1 ? match.s1 : match.s2;
                     const oppSets = isP1 ? match.s2 : match.s1;
- 
+
                     if (mySets !== null) setsWon += mySets;
                     if (oppSets !== null) setsLost += oppSets;
- 
+
                     currentRoundName = ROUNDS_META[r - 1].name;
- 
+
                     if (match.isCompleted) {
                         if (match.winner.name === player.name) {
                             if (r === 7) {
@@ -1916,10 +1916,10 @@
                         break;
                     }
                 }
- 
+
                 if (isEliminated) eliminatedCount++;
                 else activeCount++;
- 
+
                 return `
                     <div onclick="activateFocusForPlayer('${player.name.replace(/'/g, "\\'")}')"
                          class="cursor-pointer bg-slate-900 border ${isEliminated ? 'border-slate-800/80 opacity-75' : 'border-slate-800 hover:border-orange-500/50'} rounded-2xl p-4 shadow-md transition flex flex-col justify-between group">
@@ -1940,7 +1940,7 @@
                                 </span>
                             </div>
                         </div>
- 
+
                         <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
                             <div class="truncate pr-2">
                                 <span class="text-slate-500 block text-[10px] uppercase">Tegenstander / Laatste duel</span>
@@ -1956,12 +1956,12 @@
                     </div>
                 `;
             }).join('');
- 
+
             document.getElementById('nl-active-count').textContent = activeCount;
             document.getElementById('nl-eliminated-count').textContent = eliminatedCount;
             document.getElementById('dutch-players-grid').innerHTML = cardsHtml;
         }
- 
+
         // =========================================================================
         // 7. UI INTERACTIES (TABS, FILTERS, EXPORT/IMPORT, TOASTS)
         // =========================================================================
@@ -1977,7 +1977,7 @@
             ({ time: '13:30', label: 'Middagsessie', roundLabel, refs, expected });
         const eve = (roundLabel, refs = [], expected = refs.length, time = '20:00') =>
             ({ time, label: 'Avondsessie', roundLabel, refs, expected });
- 
+
         const SCHEDULE_DAYS = [
             { date: '2026-12-11', sessions: [ eve('Ronde 1', r1(2, 61, 0, 11)) ] },
             { date: '2026-12-12', sessions: [ aft('Ronde 1', r1(3, 10, 13, 60)), eve('Ronde 1', r1(1, 42, 8, 9)) ] },
@@ -2000,7 +2000,7 @@
             { date: '2027-01-02', sessions: [ eve('Halve finale', [[6, 0], [6, 1]], 2, '20:30') ] },
             { date: '2027-01-03', sessions: [ eve('Finale', [[7, 0]], 1, '21:00') ] }
         ];
- 
+
         function pad2(n) { return String(n).padStart(2, '0'); }
         function toDateKey(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
         function parseDateKey(key) {
@@ -2008,14 +2008,14 @@
             return new Date(y, m - 1, d);
         }
         function getScheduleDay(key) { return SCHEDULE_DAYS.find(d => d.date === key) || null; }
- 
+
         // Vandaag als het een speeldag is, anders de eerstvolgende speeldag (of de laatste)
         function defaultScheduleDate() {
             const today = toDateKey(new Date());
             const next = SCHEDULE_DAYS.find(d => d.date >= today);
             return next ? next.date : SCHEDULE_DAYS[SCHEDULE_DAYS.length - 1].date;
         }
- 
+
         function getDayStats(day, tree) {
             let total = 0;
             let played = 0;
@@ -2025,43 +2025,43 @@
             });
             return { total, played };
         }
- 
+
         function selectScheduleDate(key) {
             state.scheduleDate = key;
             renderSchedule(computeTournamentTree());
         }
- 
+
         function scheduleToday() {
             selectScheduleDate(defaultScheduleDate());
         }
- 
+
         function buildCalendarHtml(tree) {
             const todayKey = toDateKey(new Date());
             const months = [[2026, 11], [2027, 0]];
             const weekdays = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
- 
+
             return months.map(([year, month]) => {
                 const title = new Date(year, month, 1).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
                 const offset = (new Date(year, month, 1).getDay() + 6) % 7; // maandag = 0
                 const daysInMonth = new Date(year, month + 1, 0).getDate();
- 
+
                 let cells = '';
                 for (let i = 0; i < offset; i++) cells += '<div></div>';
- 
+
                 for (let d = 1; d <= daysInMonth; d++) {
                     const key = `${year}-${pad2(month + 1)}-${pad2(d)}`;
                     const day = getScheduleDay(key);
                     const isToday = key === todayKey;
- 
+
                     if (!day) {
                         cells += `<div class="h-11 rounded-lg flex items-center justify-center text-xs text-slate-600 ${isToday ? 'ring-1 ring-amber-400/60' : ''}">${d}</div>`;
                         continue;
                     }
- 
+
                     const { total, played } = getDayStats(day, tree);
                     const selected = key === state.scheduleDate;
                     const done = total > 0 && played === total;
- 
+
                     cells += `
                         <button onclick="selectScheduleDate('${key}')" title="${played}/${total} wedstrijden gespeeld"
                             class="h-11 rounded-lg flex flex-col items-center justify-center leading-none transition ${selected ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20' : 'bg-slate-800 text-slate-100 hover:bg-slate-700'} ${isToday ? 'ring-1 ring-amber-400' : ''}">
@@ -2070,7 +2070,7 @@
                         </button>
                     `;
                 }
- 
+
                 return `
                     <div>
                         <div class="text-sm font-bold text-white capitalize mb-2">${title}</div>
@@ -2082,13 +2082,13 @@
                 `;
             }).join('');
         }
- 
+
         function buildDayHtml(tree) {
             const day = getScheduleDay(state.scheduleDate);
             if (!day) {
                 return '<div class="p-6 text-sm text-slate-400">Kies een speeldag in de kalender.</div>';
             }
- 
+
             const idx = SCHEDULE_DAYS.indexOf(day);
             const prev = SCHEDULE_DAYS[idx - 1];
             const next = SCHEDULE_DAYS[idx + 1];
@@ -2096,18 +2096,18 @@
                 weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
             });
             const { total, played } = getDayStats(day, tree);
- 
+
             const navClass = 'px-3 py-2 rounded-xl border text-xs font-semibold transition';
             const navBtn = (target, label) => target
                 ? `<button onclick="selectScheduleDate('${target.date}')" class="${navClass} bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700">${label}</button>`
                 : `<button disabled class="${navClass} bg-slate-900 border-slate-800 text-slate-600 cursor-not-allowed">${label}</button>`;
- 
+
             const sessionsHtml = day.sessions.map(s => {
                 const matches = s.refs.map(([r, i]) => tree[r][i]);
                 const sPlayed = matches.filter(m => m.isCompleted).length;
                 const sTotal = Math.max(s.expected, matches.length);
                 const missing = Math.max(0, s.expected - matches.length);
- 
+
                 const cards = matches.map(m => {
                     const meta = ROUNDS_META[m.round - 1];
                     return `
@@ -2119,13 +2119,13 @@
                         </div>
                     `;
                 }).join('');
- 
+
                 const placeholder = missing > 0 ? `
                     <div class="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 px-4 py-5 text-center text-xs text-slate-400">
                         ${missing} ${missing === 1 ? 'wedstrijd' : 'wedstrijden'} (${s.roundLabel}) &ndash; volgorde nog niet bekendgemaakt
                     </div>
                 ` : '';
- 
+
                 return `
                     <div class="space-y-3">
                         <div class="flex items-center gap-2 flex-wrap">
@@ -2139,7 +2139,7 @@
                     </div>
                 `;
             }).join('<div class="h-px bg-slate-800"></div>');
- 
+
             return `
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -2155,7 +2155,7 @@
                 ${sessionsHtml}
             `;
         }
- 
+
         function renderSchedule(tree) {
             const calEl = document.getElementById('schedule-calendar');
             const dayEl = document.getElementById('schedule-day');
@@ -2163,7 +2163,7 @@
             calEl.innerHTML = buildCalendarHtml(tree);
             dayEl.innerHTML = buildDayHtml(tree);
         }
- 
+
         function renderAll() {
             const tree = computeTournamentTree();
             renderBracket(tree);
@@ -2173,10 +2173,10 @@
             renderPicks(tree);
             applyPendingFocus();
         }
- 
+
         function switchTab(tabName) {
             state.activeTab = tabName;
- 
+
             ['bracket', 'schedule', 'dashboard', 'dutch', 'picks'].forEach(t => {
                 const view = document.getElementById(`view-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
@@ -2188,7 +2188,7 @@
                     btn.className = 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap';
                 }
             });
- 
+
             if (tabName === 'dashboard') {
                 renderDashboard(computeTournamentTree());
             }
@@ -2197,7 +2197,7 @@
                 if (!act || act.complete) loadPicks();
             }
         }
- 
+
         function setQuarterFilter(quarter) {
             state.quarterFilter = quarter;
             document.querySelectorAll('.qfilter-btn').forEach(btn => {
@@ -2209,7 +2209,7 @@
             });
             renderBracket(computeTournamentTree());
         }
- 
+
         function setRoundFilter(startRound) {
             state.roundFilter = startRound;
             document.querySelectorAll('.rfilter-btn').forEach(btn => {
@@ -2221,7 +2221,7 @@
             });
             renderBracket(computeTournamentTree());
         }
- 
+
         function exportJSON() {
             const payload = {
                 tournament: "PDC World Darts Championship 2027",
@@ -2239,11 +2239,11 @@
             URL.revokeObjectURL(url);
             showToast('Bracket geëxporteerd als JSON-bestand!', 'success');
         }
- 
+
         function importJSON(event) {
             const file = event.target.files[0];
             if (!file) return;
- 
+
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
@@ -2274,19 +2274,19 @@
             };
             reader.readAsText(file);
         }
- 
+
         function openResetModal() {
             const modal = document.getElementById('reset-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
- 
+
         function closeResetModal() {
             const modal = document.getElementById('reset-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
- 
+
         function confirmReset() {
             state.scores = createInitialScores();
             saveState();
@@ -2294,7 +2294,7 @@
             closeResetModal();
             showToast('Schema teruggezet naar actuele stand (12 dec 2026).', 'info');
         }
- 
+
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -2303,42 +2303,42 @@
                 error: 'bg-rose-950 border-rose-500/50 text-rose-200',
                 info: 'bg-slate-900 border-amber-500/50 text-amber-200'
             };
- 
+
             toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold flex items-center gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
             toast.innerHTML = `<span>${message}</span>`;
             container.appendChild(toast);
- 
+
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
             }, 3200);
         }
- 
+
         window.updateMatchScore = updateMatchScore;
         window.saveQuickDropdownScore = saveQuickDropdownScore;
         window.handleScoreKey = handleScoreKey;
- 
+
         window.switchTab = switchTab;
         window.setQuarterFilter = setQuarterFilter;
         window.setRoundFilter = setRoundFilter;
- 
+
         window.exportJSON = exportJSON;
         window.importJSON = importJSON;
- 
+
         window.openResetModal = openResetModal;
         window.closeResetModal = closeResetModal;
         window.confirmReset = confirmReset;
- 
+
         window.toggleFocusMode = toggleFocusMode;
         window.exitFocusMode = exitFocusMode;
         window.activateFocusForPlayer = activateFocusForPlayer;
- 
+
         window.handleQuickSearchInput = handleQuickSearchInput;
         window.handleQuickSearchFocus = handleQuickSearchFocus;
         window.clearQuickSearch = clearQuickSearch;
- 
+
         window.jumpToMatch = jumpToMatch;
- 
+
         window.savePoints = savePoints;
         window.resetPoints = resetPoints;
         window.startNewPick = startNewPick;
@@ -2346,11 +2346,12 @@
         window.pickWinner = pickWinner;
         window.setPicksRound = setPicksRound;
         window.deletePick = deletePick;
+        window.cancelDeletePick = cancelDeletePick;
         window.closePick = closePick;
- 
+
         window.selectScheduleDate = selectScheduleDate;
         window.scheduleToday = scheduleToday;
- 
+
         // =========================================================================
         // 8. VOORSPELLINGEN (POOL): per deelnemer een volledige bracket + scorebord
         // =========================================================================
@@ -2360,19 +2361,19 @@
         const PICK_TOTAL = 127; // 64+32+16+8+4+2+1
         const PLAYER_BY_NAME = {};
         INITIAL_R1_MATCHES.forEach(m => { PLAYER_BY_NAME[m.p1.name] = m.p1; PLAYER_BY_NAME[m.p2.name] = m.p2; });
- 
+
         function escHtml(v) {
             return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
         function pickKey(name) { return name.trim().toLowerCase().replace(/\s+/g, ' '); }
         function pickDocId(key) { return encodeURIComponent(key).replace(/\./g, '%2E'); }
- 
+
         function emptyPicks() {
             const p = {};
             for (let r = 1; r <= 7; r++) p[r] = new Array(ROUNDS_META[r - 1].matchCount).fill(null);
             return p;
         }
- 
+
         function normalizePicks(raw) {
             const p = emptyPicks();
             if (raw) for (let r = 1; r <= 7; r++) {
@@ -2381,7 +2382,7 @@
             }
             return p;
         }
- 
+
         // Spelers in wedstrijd (r,i) volgens de voorspelling van deze deelnemer
         function pickMatchPlayers(pk, r, i) {
             if (r === 1) return [INITIAL_R1_MATCHES[i].p1, INITIAL_R1_MATCHES[i].p2];
@@ -2390,7 +2391,7 @@
                 PLAYER_BY_NAME[pk.picks[r - 1][2 * i + 1]] || null
             ];
         }
- 
+
         function countPicks(pk, onlyRound = null) {
             let n = 0;
             for (let r = 1; r <= 7; r++) {
@@ -2399,11 +2400,11 @@
             }
             return n;
         }
- 
+
         function validPoints(a) {
             return Array.isArray(a) && a.length === 7 && a.every(v => Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 1000);
         }
- 
+
         function renderPointsInputs() {
             const el = document.getElementById('points-inputs');
             if (!el) return;
@@ -2411,7 +2412,7 @@
                 <input id="points-in-${i}" type="number" min="0" max="1000" step="1" value="${PICK_POINTS[i]}"
                     class="mt-1 w-full px-2 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-emerald-400"></label>`).join('');
         }
- 
+
         async function persistPoints(arr) {
             try {
                 await setDoc(doc(db, 'settings', 'points'), { points: arr, updatedAt: serverTimestamp() });
@@ -2421,7 +2422,7 @@
                 return false;
             }
         }
- 
+
         async function savePoints() {
             const arr = ROUNDS_META.map((m, i) => Number(document.getElementById('points-in-' + i).value));
             if (!validPoints(arr) || arr.some(v => !Number.isInteger(v))) { showToast('Vul voor elke ronde een geheel getal van 0 t/m 1000 in.', 'error'); return; }
@@ -2431,7 +2432,7 @@
                 showToast('Puntentelling opgeslagen: ' + arr.join(' · '), 'success');
             }
         }
- 
+
         async function resetPoints() {
             const arr = DEFAULT_PICK_POINTS.slice();
             if (await persistPoints(arr)) {
@@ -2441,7 +2442,7 @@
                 showToast('Standaard puntentelling hersteld.', 'info');
             }
         }
- 
+
         function scorePick(pk, tree) {
             let points = 0, correct = 0, decided = 0;
             for (let r = 1; r <= 7; r++) {
@@ -2453,7 +2454,7 @@
             }
             return { points, correct, decided };
         }
- 
+
         async function loadPicks() {
             try {
                 const ps = await getDoc(doc(db, 'settings', 'points'));
@@ -2481,7 +2482,7 @@
             }
             renderPicks();
         }
- 
+
         async function savePick(pk) {
             try {
                 await setDoc(doc(db, 'picks', pk.id), {
@@ -2495,7 +2496,7 @@
                 showToast('Opslaan van voorspelling mislukt: ' + escHtml(e.code || e.message), 'error');
             }
         }
- 
+
         function startNewPick() {
             const input = document.getElementById('picks-new-name');
             const name = input.value.trim().replace(/\s+/g, ' ');
@@ -2513,7 +2514,7 @@
             savePick(pk);
             renderPicks();
         }
- 
+
         function openPick(encKey) {
             const key = decodeURIComponent(encKey);
             if (!state.picks[key]) return;
@@ -2527,18 +2528,18 @@
             const ed = document.getElementById('picks-editor');
             if (ed) ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
- 
+
         function closePick() {
             state.picksActive = null;
             state.picksDeleteArm = null;
             renderPicks();
         }
- 
+
         function setPicksRound(r) {
             state.picksRound = r;
             renderPicks();
         }
- 
+
         function pickWinner(r, i, slot) {
             const pk = state.picks[state.picksActive];
             if (!pk || pk.complete) return; // vergrendeld
@@ -2563,12 +2564,17 @@
             savePick(pk);
             renderPicks();
         }
- 
-        async function deletePick(encKey) {
+
+        function cancelDeletePick() {
+            state.picksDeleteArm = null;
+            renderPicks();
+        }
+
+        async function deletePick(encKey, confirmed = false) {
             const key = decodeURIComponent(encKey);
             const pk = state.picks[key];
             if (!pk) return;
-            if (state.picksDeleteArm !== key) {
+            if (!confirmed || state.picksDeleteArm !== key) {
                 state.picksDeleteArm = key;
                 renderPicks();
                 return;
@@ -2584,21 +2590,21 @@
             }
             renderPicks();
         }
- 
+
         function renderPicks(treeArg) {
             const board = document.getElementById('picks-board');
             const editor = document.getElementById('picks-editor');
             if (!board || !editor) return;
             const tree = treeArg || computeTournamentTree();
- 
+
             const info = document.getElementById('picks-points-info');
             if (info) info.textContent = 'Punten per goede winnaar: ' + ROUNDS_META.map((m, i) => `${m.short} ${PICK_POINTS[i]}`).join(' · ');
- 
+
             // --- Scorebord ---
             const all = Object.entries(state.picks).map(([key, pk]) => ({ key, pk, ...scorePick(pk, tree), n: countPicks(pk) }));
             const done = all.filter(x => x.pk.complete).sort((a, b) => b.points - a.points || b.correct - a.correct || a.pk.name.localeCompare(b.pk.name, 'nl'));
             const busy = all.filter(x => !x.pk.complete).sort((a, b) => a.pk.name.localeCompare(b.pk.name, 'nl'));
- 
+
             let html = '';
             if (!all.length) {
                 html = '<p class="text-sm text-slate-500">Nog geen voorspellingen. Voer hieronder de eerste in.</p>';
@@ -2629,7 +2635,7 @@
                 }
             }
             board.innerHTML = html;
- 
+
             // --- Editor ---
             const pk = state.picks[state.picksActive];
             if (!pk) { editor.innerHTML = ''; return; }
@@ -2638,7 +2644,7 @@
             const r = state.picksRound;
             const meta = ROUNDS_META[r - 1];
             const locked = pk.complete;
- 
+
             let h = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
                 <div class="flex items-center justify-between gap-3 flex-wrap">
                     <div>
@@ -2646,10 +2652,16 @@
                         <p class="text-xs ${locked ? 'text-emerald-400' : 'text-amber-400'}">${locked ? '🔒 Compleet en vergrendeld' : `Bezig: ${total}/${PICK_TOTAL} winnaars gekozen`}</p>
                     </div>
                     <div class="flex gap-2">
-                        <button onclick="deletePick('${enc}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${state.picksDeleteArm === state.picksActive ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'} transition">${state.picksDeleteArm === state.picksActive ? 'Klik nogmaals om te verwijderen' : 'Verwijderen'}</button>
+                        <button onclick="deletePick('${enc}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Verwijderen</button>
                         <button onclick="closePick()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition">Sluiten</button>
                     </div>
                 </div>
+                ${state.picksDeleteArm === state.picksActive ? `<div class="rounded-xl border border-rose-500/60 bg-rose-950/60 p-3 flex items-center justify-between gap-3 flex-wrap">
+                    <p class="text-sm text-rose-100">Alle scores van <strong>${escHtml(pk.name)}</strong> worden verwijderd en dit kan niet ongedaan worden gemaakt. Doorgaan?</p>
+                    <div class="flex gap-2">
+                        <button onclick="deletePick('${enc}', true)" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-500 transition">Ja, verwijderen</button>
+                        <button onclick="cancelDeletePick()" class="px-4 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700 transition">Nee</button>
+                    </div></div>` : ''}
                 <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${Math.round(total / PICK_TOTAL * 100)}%"></div></div>
                 <div class="flex flex-wrap gap-2">`;
             ROUNDS_META.forEach(m => {
@@ -2659,7 +2671,7 @@
             });
             h += `</div><p class="text-xs text-slate-400">${escHtml(meta.name)} · ${escHtml(meta.format)} · ${PICK_POINTS[r - 1]} punt${PICK_POINTS[r - 1] === 1 ? '' : 'en'} per goede winnaar</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2.5">`;
- 
+
             for (let i = 0; i < meta.matchCount; i++) {
                 const players = pickMatchPlayers(pk, r, i);
                 const chosen = pk.picks[r][i];
@@ -2688,7 +2700,7 @@
             h += `</div></div>`;
             editor.innerHTML = h;
         }
- 
+
         async function init() {
             state.scheduleDate = defaultScheduleDate();
             state.scores = createInitialScores();
@@ -2701,4 +2713,3 @@
     </script>
 </body>
 </html>
- 
