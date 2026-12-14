@@ -255,6 +255,13 @@
                     <span>Toernooi Bracket</span>
                 </button>
 
+                <button id="tab-btn-schedule" onclick="switchTab('schedule')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span>Speelschema</span>
+                </button>
+
                 <button id="tab-btn-dashboard" onclick="switchTab('dashboard')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
@@ -353,6 +360,26 @@
         <!-- ========================================================= -->
         <!-- TAB 2: LIVE STATISTIEKEN & ANALYTICS DASHBOARD            -->
         <!-- ========================================================= -->
+        <section id="view-schedule" class="hidden">
+            <div class="grid grid-cols-1 xl:grid-cols-[340px_1fr] gap-6 items-start">
+                <!-- Kalender -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-5">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Speelschema</h3>
+                        <p class="text-xs text-slate-400 mt-1">Kies een dag om alle wedstrijden van die dag te zien en in te vullen.</p>
+                    </div>
+                    <div id="schedule-calendar" class="grid sm:grid-cols-2 xl:grid-cols-1 gap-5"></div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Cijfers onder de dag: gespeeld / totaal. Tijden in Nederlandse tijd.
+                        De volgorde vanaf Ronde 2 wordt pas later bekendgemaakt.
+                    </p>
+                </div>
+
+                <!-- Dagoverzicht -->
+                <div id="schedule-day" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-6 min-w-0"></div>
+            </div>
+        </section>
+
         <section id="view-dashboard" class="hidden space-y-6">
             <!-- KPI Kaarten -->
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -726,6 +753,7 @@
             activeTab: 'bracket',
             // Zoek & Focus state
             searchQuery: '',
+            scheduleDate: null, // Gekozen speeldag in het Speelschema (YYYY-MM-DD)
             selectedPlayerName: null, // Exacte naam voor focus-modus
             focusMode: false
         };
@@ -934,7 +962,7 @@
             event.preventDefault();
 
             if (playerNum === 1) {
-                pendingFocusId = `inp-match-r${round}-i${index}-2`;
+                pendingFocusId = event.target.id.replace(/-1$/, '-2');
             }
 
             // blur() vuurt onchange af (als de waarde gewijzigd is) -> updateMatchScore -> renderAll,
@@ -1888,18 +1916,218 @@
         // =========================================================================
         // 7. UI INTERACTIES (TABS, FILTERS, EXPORT/IMPORT, TOASTS)
         // =========================================================================
+        // =========================================================================
+        // 6b. SPEELSCHEMA (KALENDER + DAGOVERZICHT)
+        // Tijden in Nederlandse tijd (CET = GMT+1). Bron: Sporting Life / Sky Sports.
+        // Vanaf Ronde 2 is de exacte volgorde nog niet bekendgemaakt. Zodra dat zo is,
+        // vul je bij die sessie 'refs' in als [ronde, wedstrijdindex], bijv. [[2, 0], [2, 5]].
+        // 'expected' is het aantal wedstrijden dat in die sessie gespeeld wordt.
+        // =========================================================================
+        const r1 = (...idx) => idx.map(i => [1, i]);
+        const aft = (roundLabel, refs = [], expected = refs.length) =>
+            ({ time: '13:30', label: 'Middagsessie', roundLabel, refs, expected });
+        const eve = (roundLabel, refs = [], expected = refs.length, time = '20:00') =>
+            ({ time, label: 'Avondsessie', roundLabel, refs, expected });
+
+        const SCHEDULE_DAYS = [
+            { date: '2026-12-11', sessions: [ eve('Ronde 1', r1(2, 61, 0, 11)) ] },
+            { date: '2026-12-12', sessions: [ aft('Ronde 1', r1(3, 10, 13, 60)), eve('Ronde 1', r1(1, 42, 8, 9)) ] },
+            { date: '2026-12-13', sessions: [ aft('Ronde 1', r1(5, 7, 26, 4)), eve('Ronde 1', r1(43, 45, 32, 38)) ] },
+            { date: '2026-12-14', sessions: [ aft('Ronde 1', r1(27, 14, 40, 39)), eve('Ronde 1', r1(37, 34, 49, 52)) ] },
+            { date: '2026-12-15', sessions: [ aft('Ronde 1', r1(25, 21, 24, 62)), eve('Ronde 1', r1(31, 41, 6, 20)) ] },
+            { date: '2026-12-16', sessions: [ aft('Ronde 1', r1(29, 47, 16, 50)), eve('Ronde 1', r1(35, 19, 46, 44)) ] },
+            { date: '2026-12-17', sessions: [ eve('Ronde 1', r1(17, 22, 48, 23)) ] },
+            { date: '2026-12-18', sessions: [ aft('Ronde 1', r1(51, 58, 33, 28)), eve('Ronde 1', r1(53, 57, 56, 18)) ] },
+            { date: '2026-12-19', sessions: [ aft('Ronde 1', r1(55, 63, 30, 36)), eve('Ronde 1', r1(59, 15, 12, 54)) ] },
+            { date: '2026-12-20', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
+            { date: '2026-12-21', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
+            { date: '2026-12-22', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
+            { date: '2026-12-23', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
+            { date: '2026-12-27', sessions: [ aft('Ronde 3', [], 3), eve('Ronde 3', [], 3) ] },
+            { date: '2026-12-28', sessions: [ aft('Ronde 3', [], 3), eve('Ronde 3', [], 3) ] },
+            { date: '2026-12-29', sessions: [ aft('Ronde 3', [], 3), eve('Ronde 3 / Laatste 16', [], 3) ] },
+            { date: '2026-12-30', sessions: [ aft('Laatste 16', [], 3), eve('Laatste 16', [], 3) ] },
+            { date: '2027-01-01', sessions: [ aft('Kwartfinale', [], 2), eve('Kwartfinale', [], 2) ] },
+            { date: '2027-01-02', sessions: [ eve('Halve finale', [[6, 0], [6, 1]], 2, '20:30') ] },
+            { date: '2027-01-03', sessions: [ eve('Finale', [[7, 0]], 1, '21:00') ] }
+        ];
+
+        function pad2(n) { return String(n).padStart(2, '0'); }
+        function toDateKey(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+        function parseDateKey(key) {
+            const [y, m, d] = key.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+        function getScheduleDay(key) { return SCHEDULE_DAYS.find(d => d.date === key) || null; }
+
+        // Vandaag als het een speeldag is, anders de eerstvolgende speeldag (of de laatste)
+        function defaultScheduleDate() {
+            const today = toDateKey(new Date());
+            const next = SCHEDULE_DAYS.find(d => d.date >= today);
+            return next ? next.date : SCHEDULE_DAYS[SCHEDULE_DAYS.length - 1].date;
+        }
+
+        function getDayStats(day, tree) {
+            let total = 0;
+            let played = 0;
+            day.sessions.forEach(s => {
+                total += Math.max(s.expected, s.refs.length);
+                s.refs.forEach(([r, i]) => { if (tree[r][i].isCompleted) played++; });
+            });
+            return { total, played };
+        }
+
+        function selectScheduleDate(key) {
+            state.scheduleDate = key;
+            renderSchedule(computeTournamentTree());
+        }
+
+        function scheduleToday() {
+            selectScheduleDate(defaultScheduleDate());
+        }
+
+        function buildCalendarHtml(tree) {
+            const todayKey = toDateKey(new Date());
+            const months = [[2026, 11], [2027, 0]];
+            const weekdays = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+
+            return months.map(([year, month]) => {
+                const title = new Date(year, month, 1).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
+                const offset = (new Date(year, month, 1).getDay() + 6) % 7; // maandag = 0
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+                let cells = '';
+                for (let i = 0; i < offset; i++) cells += '<div></div>';
+
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const key = `${year}-${pad2(month + 1)}-${pad2(d)}`;
+                    const day = getScheduleDay(key);
+                    const isToday = key === todayKey;
+
+                    if (!day) {
+                        cells += `<div class="h-11 rounded-lg flex items-center justify-center text-xs text-slate-600 ${isToday ? 'ring-1 ring-amber-400/60' : ''}">${d}</div>`;
+                        continue;
+                    }
+
+                    const { total, played } = getDayStats(day, tree);
+                    const selected = key === state.scheduleDate;
+                    const done = total > 0 && played === total;
+
+                    cells += `
+                        <button onclick="selectScheduleDate('${key}')" title="${played}/${total} wedstrijden gespeeld"
+                            class="h-11 rounded-lg flex flex-col items-center justify-center leading-none transition ${selected ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20' : 'bg-slate-800 text-slate-100 hover:bg-slate-700'} ${isToday ? 'ring-1 ring-amber-400' : ''}">
+                            <span class="text-xs font-bold">${d}</span>
+                            <span class="mt-1 text-[9px] font-mono ${selected ? 'text-slate-900' : (done ? 'text-emerald-400' : 'text-slate-400')}">${played}/${total}</span>
+                        </button>
+                    `;
+                }
+
+                return `
+                    <div>
+                        <div class="text-sm font-bold text-white capitalize mb-2">${title}</div>
+                        <div class="grid grid-cols-7 gap-1 mb-1">
+                            ${weekdays.map(w => `<div class="text-[10px] font-semibold uppercase text-center text-slate-500">${w}</div>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-7 gap-1">${cells}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buildDayHtml(tree) {
+            const day = getScheduleDay(state.scheduleDate);
+            if (!day) {
+                return '<div class="p-6 text-sm text-slate-400">Kies een speeldag in de kalender.</div>';
+            }
+
+            const idx = SCHEDULE_DAYS.indexOf(day);
+            const prev = SCHEDULE_DAYS[idx - 1];
+            const next = SCHEDULE_DAYS[idx + 1];
+            const dateLabel = parseDateKey(day.date).toLocaleDateString('nl-NL', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+            });
+            const { total, played } = getDayStats(day, tree);
+
+            const navClass = 'px-3 py-2 rounded-xl border text-xs font-semibold transition';
+            const navBtn = (target, label) => target
+                ? `<button onclick="selectScheduleDate('${target.date}')" class="${navClass} bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700">${label}</button>`
+                : `<button disabled class="${navClass} bg-slate-900 border-slate-800 text-slate-600 cursor-not-allowed">${label}</button>`;
+
+            const sessionsHtml = day.sessions.map(s => {
+                const matches = s.refs.map(([r, i]) => tree[r][i]);
+                const sPlayed = matches.filter(m => m.isCompleted).length;
+                const sTotal = Math.max(s.expected, matches.length);
+                const missing = Math.max(0, s.expected - matches.length);
+
+                const cards = matches.map(m => {
+                    const meta = ROUNDS_META[m.round - 1];
+                    return `
+                        <div>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1 px-1">
+                                ${meta.name}${m.quarter > 0 ? ` • Kwart ${m.quarter}` : ''}
+                            </div>
+                            ${renderMatchCard({ ...m, id: `day-${m.id}` })}
+                        </div>
+                    `;
+                }).join('');
+
+                const placeholder = missing > 0 ? `
+                    <div class="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 px-4 py-5 text-center text-xs text-slate-400">
+                        ${missing} ${missing === 1 ? 'wedstrijd' : 'wedstrijden'} (${s.roundLabel}) &ndash; volgorde nog niet bekendgemaakt
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold font-mono">${s.time}</span>
+                            <span class="text-sm font-bold text-white">${s.label}</span>
+                            <span class="text-xs text-slate-400">${s.roundLabel}</span>
+                            <span class="ml-auto text-[11px] font-mono text-slate-400">${sPlayed}/${sTotal} gespeeld</span>
+                        </div>
+                        ${matches.length > 0 ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">${cards}</div>` : ''}
+                        ${placeholder}
+                    </div>
+                `;
+            }).join('<div class="h-px bg-slate-800"></div>');
+
+            return `
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-white capitalize">${dateLabel}</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">${played}/${total} wedstrijden gespeeld</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        ${navBtn(prev, '← Vorige')}
+                        <button onclick="scheduleToday()" class="${navClass} bg-amber-500/15 border-amber-500/30 text-amber-300 hover:bg-amber-500/25">Vandaag</button>
+                        ${navBtn(next, 'Volgende →')}
+                    </div>
+                </div>
+                ${sessionsHtml}
+            `;
+        }
+
+        function renderSchedule(tree) {
+            const calEl = document.getElementById('schedule-calendar');
+            const dayEl = document.getElementById('schedule-day');
+            if (!calEl || !dayEl) return;
+            calEl.innerHTML = buildCalendarHtml(tree);
+            dayEl.innerHTML = buildDayHtml(tree);
+        }
+
         function renderAll() {
             const tree = computeTournamentTree();
             renderBracket(tree);
             renderDashboard(tree);
             renderDutchTracker(tree);
+            renderSchedule(tree);
             applyPendingFocus();
         }
 
         function switchTab(tabName) {
             state.activeTab = tabName;
 
-            ['bracket', 'dashboard', 'dutch'].forEach(t => {
+            ['bracket', 'schedule', 'dashboard', 'dutch'].forEach(t => {
                 const view = document.getElementById(`view-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
                 if (t === tabName) {
@@ -2044,7 +2272,11 @@
 
         window.jumpToMatch = jumpToMatch;
 
+        window.selectScheduleDate = selectScheduleDate;
+        window.scheduleToday = scheduleToday;
+
         async function init() {
+            state.scheduleDate = defaultScheduleDate();
             state.scores = createInitialScores();
             renderAll();          // direct tonen
             await loadState();    // daarna Firestore laden
