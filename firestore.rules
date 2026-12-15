@@ -1,6 +1,5 @@
 // Regels voor wk-darts-2027. Getest met de Firestore-emulator (28 controles).
 // Alleen de beheerder logt in. Deelnemers dienen anoniem eenmalig een complete voorspelling in.
-// Pas Lpr7AGsPjrQ6RTO6badDHuswa1y1 aan naar jouw uid (zichtbaar in het inlogvenster van de site).
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
