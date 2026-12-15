@@ -102,6 +102,9 @@
                         radial-gradient(circle at top left, rgba(245, 158, 11, 0.10), transparent 40%),
                         #0d1322;
         }
+        /* Rechten: beheerder / deelnemer */
+        body.not-admin .admin-only { display: none !important; }
+        body:not(.participant) .participant-only { display: none !important; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
@@ -199,14 +202,16 @@
                         <span>Auto-opgeslagen</span>
                     </div>
  
-                    <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Download bracket als JSON bestand">
+                    <button id="auth-btn" onclick="openLogin()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 transition" title="Inloggen of account beheren">Inloggen</button>
+
+                    <button onclick="exportJSON()" class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Download bracket als JSON bestand">
                         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                         </svg>
                         <span>Export</span>
                     </button>
  
-                    <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer" title="Laad eerder opgeslagen JSON bestand">
+                    <label class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer" title="Laad eerder opgeslagen JSON bestand">
                         <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                         </svg>
@@ -560,10 +565,24 @@
                     <h2 class="text-lg font-bold text-white">🏆 Scorebord voorspellingen</h2>
                     <span id="picks-points-info" class="text-xs text-slate-400"></span>
                 </div>
+                <p id="picks-note" class="text-xs text-slate-500 mb-3 hidden"></p>
                 <div id="picks-board"></div>
             </div>
+
+            <div id="picks-own" class="participant-only bg-slate-900 border border-slate-800 rounded-2xl p-5"></div>
+
+            <div class="admin-only bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Invoer voorspellingen</h2>
+                        <p id="lock-status" class="text-xs text-slate-400 mt-1"></p>
+                    </div>
+                    <button id="lock-btn" onclick="toggleLock()" class="px-4 py-2 rounded-xl bg-slate-800 text-sm font-semibold text-slate-200 hover:bg-slate-700 transition"></button>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">Gesloten = deelnemers kunnen niets meer aanmaken of wijzigen, en iedereen ziet alle voorspellingen. Werkt voor deelnemers zodra de beheerder is ingesteld.</p>
+            </div>
  
-            <details class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <details class="admin-only bg-slate-900 border border-slate-800 rounded-2xl p-5">
                 <summary class="cursor-pointer text-sm font-bold text-white">⚙️ Puntentelling aanpassen</summary>
                 <p class="text-[11px] text-slate-500 mt-2 mb-3">Punten per goede winnaar per ronde. Na opslaan wordt het scorebord direct opnieuw berekend voor alle deelnemers.</p>
                 <div id="points-inputs" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
@@ -573,7 +592,7 @@
                 </div>
             </details>
  
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <div class="admin-only bg-slate-900 border border-slate-800 rounded-2xl p-5">
                 <h2 class="text-sm font-bold text-white mb-2">Nieuwe voorspelling invoeren</h2>
                 <div class="flex gap-2 flex-wrap">
                     <input id="picks-new-name" type="text" maxlength="40" autocomplete="off" placeholder="Naam deelnemer"
@@ -588,6 +607,18 @@
         </section>
     </main>
  
+    <!-- Inlogvenster -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onclick="if(event.target===this)closeLogin()">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 id="auth-title" class="text-lg font-bold text-white">Inloggen</h2>
+                <button onclick="closeLogin()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-sm" aria-label="Sluiten">✕</button>
+            </div>
+            <div id="auth-body"></div>
+            <p id="auth-msg" class="text-xs text-rose-300 hidden"></p>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="border-t border-slate-800/80 bg-slate-950/60 py-4 px-6 mt-auto">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
@@ -605,10 +636,24 @@
             getDoc,
             setDoc,
             deleteDoc,
+            updateDoc,
             collection,
             getDocs,
+            query,
+            where,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            sendPasswordResetEmail,
+            sendEmailVerification,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
  
         const firebaseConfig = {
           apiKey: "AIzaSyCttlXHCLEcVVmOs74IgtcPrZoyu_yh_LI",
@@ -621,6 +666,15 @@
  
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // ---- Rechten -----------------------------------------------------------
+        // Zolang ADMIN_UIDS leeg is, werkt de site als vroeger (iedereen kan alles).
+        // Zet hier na de eerste login jouw uid in (zie inlogvenster) om de beperkingen aan te zetten.
+        const ADMIN_UIDS = [];
+        const authState = { user: null, ready: false };
+        const isRestricted = () => ADMIN_UIDS.length > 0;
+        const isAdmin = () => !isRestricted() || Boolean(authState.user && ADMIN_UIDS.includes(authState.user.uid));
  
         console.log("Firebase verbonden");
  
@@ -774,7 +828,8 @@
             picks: {},
             picksActive: null,
             picksRound: 1,
-            picksDeleteArm: null
+            picksDeleteArm: null,
+            pickLocked: false // invoer voorspellingen gesloten (settings/lock)
         };
  
         let charts = {
@@ -840,6 +895,7 @@
         }
  
         async function saveState() {
+            if (!isAdmin()) return;
             localStorage.setItem(STORAGE_KEY, JSON.stringify({ scores: state.scores }));
  
             const ind = document.getElementById('save-indicator');
@@ -926,6 +982,7 @@
         }
  
         function updateMatchScore(round, index, playerNum, rawValue, skipDropdownRefresh = false) {
+            if (!isAdmin()) { showToast('Alleen de beheerder kan uitslagen invoeren.', 'error'); renderAll(); return; }
             const meta = ROUNDS_META[round - 1];
             let val = rawValue === '' ? null : parseInt(rawValue, 10);
  
@@ -1008,6 +1065,7 @@
  
         // Direct opslaan vanuit de autocomplete dropdown (met beide inputs tegelijk)
         function saveQuickDropdownScore(round, index) {
+            if (!isAdmin()) { showToast('Alleen de beheerder kan uitslagen invoeren.', 'error'); return; }
             const inp1 = document.getElementById(`qs-inp-${round}-${index}-1`);
             const inp2 = document.getElementById(`qs-inp-${round}-${index}-2`);
             if (!inp1 || !inp2) return;
@@ -1495,7 +1553,7 @@
                             onkeydown="handleScoreKey(event, ${m.round}, ${m.index}, 1)"
                             value="${m.s1 !== null ? m.s1 : ''}"
                             placeholder="-"
-                            ${!canEdit ? 'disabled' : ''}
+                            ${!canEdit || !isAdmin() ? 'disabled' : ''}
                             onchange="updateMatchScore(${m.round}, ${m.index}, 1, this.value)"
                             class="w-9 h-7 text-center font-mono text-xs font-bold rounded-lg border ${p1Won ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-white border-slate-700 focus:border-emerald-400'} disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none">
                     </div>
@@ -1510,7 +1568,7 @@
                             onkeydown="handleScoreKey(event, ${m.round}, ${m.index}, 2)"
                             value="${m.s2 !== null ? m.s2 : ''}"
                             placeholder="-"
-                            ${!canEdit ? 'disabled' : ''}
+                            ${!canEdit || !isAdmin() ? 'disabled' : ''}
                             onchange="updateMatchScore(${m.round}, ${m.index}, 2, this.value)"
                             class="w-9 h-7 text-center font-mono text-xs font-bold rounded-lg border ${p2Won ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-white border-slate-700 focus:border-emerald-400'} disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none">
                     </div>
@@ -2225,6 +2283,7 @@
         }
  
         function importJSON(event) {
+            if (!isAdmin()) { showToast('Alleen de beheerder kan importeren.', 'error'); return; }
             const file = event.target.files[0];
             if (!file) return;
  
@@ -2385,6 +2444,7 @@
         }
  
         async function savePoints() {
+            if (!isAdmin()) return;
             const arr = ROUNDS_META.map((m, i) => Number(document.getElementById('points-in-' + i).value));
             if (!validPoints(arr) || arr.some(v => !Number.isInteger(v))) { showToast('Vul voor elke ronde een geheel getal van 0 t/m 1000 in.', 'error'); return; }
             if (await persistPoints(arr)) {
@@ -2395,6 +2455,7 @@
         }
  
         async function resetPoints() {
+            if (!isAdmin()) return;
             const arr = DEFAULT_PICK_POINTS.slice();
             if (await persistPoints(arr)) {
                 PICK_POINTS = arr;
@@ -2416,6 +2477,38 @@
             return { points, correct, decided };
         }
  
+        // Welke voorspelling-documenten mag deze bezoeker lezen? Beheerder of gesloten invoer: alles.
+        // Anders alleen de eigen voorspelling(en).
+        async function fetchPickDocs() {
+            const out = new Map();
+            const add = s => s.forEach(d => out.set(d.id, { id: d.id, data: d.data() }));
+            if (isAdmin() || state.pickLocked) { add(await getDocs(collection(db, 'picks'))); return [...out.values()]; }
+            const u = authState.user;
+            if (!u) return [];
+            add(await getDocs(query(collection(db, 'picks'), where('ownerUid', '==', u.uid))));
+            if (u.email && u.emailVerified) add(await getDocs(query(collection(db, 'picks'), where('claimEmail', '==', u.email.toLowerCase()))));
+            return [...out.values()];
+        }
+
+        function isOwnPick(pk) {
+            const u = authState.user;
+            if (!u || !pk) return false;
+            if (pk.ownerUid && pk.ownerUid === u.uid) return true;
+            return Boolean(pk.claimEmail && u.emailVerified && u.email && pk.claimEmail === u.email.toLowerCase());
+        }
+        function myPickKey() { return Object.keys(state.picks).find(k => isOwnPick(state.picks[k])) || null; }
+        function firstOpenRound(pk) {
+            let r = 1;
+            while (r < 7 && countPicks(pk, r) === pk.picks[r].length) r++;
+            return r;
+        }
+        // Mag deze bezoeker winnaars aanklikken in deze voorspelling?
+        function canEditPick(pk) {
+            if (!pk || pk.complete) return false;
+            if (isAdmin()) return true;
+            return !state.pickLocked && isOwnPick(pk);
+        }
+
         async function loadPicks() {
             try {
                 const ps = await getDoc(doc(db, 'settings', 'points'));
@@ -2425,18 +2518,28 @@
             }
             renderPointsInputs();
             try {
-                const snap = await getDocs(collection(db, 'picks'));
+                try {
+                    const ls = await getDoc(doc(db, 'settings', 'lock'));
+                    state.pickLocked = ls.exists() && ls.data().locked === true;
+                } catch (e) { console.error('Slot laden mislukt:', e); }
+                const docs = await fetchPickDocs();
                 const prevActive = state.picksActive;
                 state.picks = {};
-                snap.forEach(d => {
-                    const data = d.data();
+                docs.forEach(({ id, data }) => {
                     if (!data || !data.name) return;
-                    const key = pickKey(data.name);
-                    const pk = { id: d.id, name: data.name, picks: normalizePicks(data.picks), complete: false };
+                    let key = pickKey(data.name);
+                    // Dubbele namen (twee accounts): maak de sleutel uniek zodat niemand overschreven wordt
+                    if (state.picks[key] && state.picks[key].id !== id) key += ' #' + id.slice(0, 6);
+                    const pk = { id, name: data.name, picks: normalizePicks(data.picks), complete: false,
+                                 ownerUid: data.ownerUid || null, claimEmail: data.claimEmail || null };
                     pk.complete = data.complete === true && countPicks(pk) === PICK_TOTAL;
                     state.picks[key] = pk;
                 });
                 state.picksActive = state.picks[prevActive] ? prevActive : null;
+                if (!state.picksActive && !isAdmin()) {
+                    const mk = myPickKey();
+                    if (mk) { state.picksActive = mk; state.picksRound = firstOpenRound(state.picks[mk]); }
+                }
             } catch (e) {
                 console.error('Voorspellingen laden mislukt:', e);
                 showToast('Kon voorspellingen niet laden: ' + escHtml(e.code || e.message), 'error');
@@ -2450,6 +2553,8 @@
                     name: pk.name,
                     picks: pk.picks,
                     complete: pk.complete,
+                    ownerUid: pk.ownerUid || null,
+                    claimEmail: pk.claimEmail || null,
                     updatedAt: serverTimestamp()
                 });
             } catch (e) {
@@ -2459,6 +2564,7 @@
         }
  
         function startNewPick() {
+            if (!isAdmin()) return;
             const input = document.getElementById('picks-new-name');
             const name = input.value.trim().replace(/\s+/g, ' ');
             if (!name) { showToast('Vul eerst een naam in.', 'error'); return; }
@@ -2476,15 +2582,73 @@
             renderPicks();
         }
  
+        // Deelnemer start zijn eigen voorspelling (document-id = uid)
+        function startOwnPick() {
+            const u = authState.user;
+            if (!u) { openLogin(); return; }
+            if (state.pickLocked) { showToast('De invoer is gesloten.', 'error'); return; }
+            if (myPickKey()) return;
+            const input = document.getElementById('picks-own-name');
+            const name = (input ? input.value : '').trim().replace(/\s+/g, ' ');
+            if (!name) { showToast('Vul eerst je naam in.', 'error'); return; }
+            const pk = { id: u.uid, name, picks: emptyPicks(), complete: false, ownerUid: u.uid, claimEmail: null };
+            let key = pickKey(name);
+            if (state.picks[key]) key += ' #' + u.uid.slice(0, 6);
+            state.picks[key] = pk;
+            state.picksActive = key;
+            state.picksRound = 1;
+            savePick(pk);
+            renderPicks();
+        }
+
+        async function toggleLock() {
+            if (!isAdmin()) return;
+            const next = !state.pickLocked;
+            try {
+                await setDoc(doc(db, 'settings', 'lock'), { locked: next, updatedAt: serverTimestamp() });
+                state.pickLocked = next;
+                await loadPicks();
+                showToast(next ? 'Invoer gesloten.' : 'Invoer weer open.', 'info');
+            } catch (e) {
+                showToast('Slot wijzigen mislukt: ' + escHtml(e.code || e.message), 'error');
+            }
+            renderPicks();
+        }
+
+        async function unlockPick(encKey) {
+            if (!isAdmin()) return;
+            const pk = state.picks[decodeURIComponent(encKey)];
+            if (!pk || !pk.complete) return;
+            pk.complete = false;
+            await savePick(pk);
+            showToast(`Voorspelling van ${escHtml(pk.name)} is ontgrendeld.`, 'info');
+            renderPicks();
+        }
+
+        async function setClaimEmail(encKey) {
+            if (!isAdmin()) return;
+            const pk = state.picks[decodeURIComponent(encKey)];
+            const inp = document.getElementById('claim-email-in');
+            if (!pk || !inp) return;
+            const v = inp.value.trim().toLowerCase();
+            if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { showToast('Geen geldig e-mailadres.', 'error'); return; }
+            try {
+                await updateDoc(doc(db, 'picks', pk.id), { claimEmail: v || null });
+                pk.claimEmail = v || null;
+                showToast(v ? 'Gekoppeld aan ' + escHtml(v) : 'Koppeling verwijderd.', 'success');
+            } catch (e) {
+                showToast('Koppelen mislukt: ' + escHtml(e.code || e.message), 'error');
+            }
+            renderPicks();
+        }
+
         function openPick(encKey) {
             const key = decodeURIComponent(encKey);
             if (!state.picks[key]) return;
             state.picksActive = key;
             state.picksDeleteArm = null;
             const pk = state.picks[key];
-            let r = 1;
-            while (r < 7 && countPicks(pk, r) === pk.picks[r].length) r++;
-            state.picksRound = r;
+            state.picksRound = firstOpenRound(pk);
             renderPicks();
             const ed = document.getElementById('picks-editor');
             if (ed) ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2503,7 +2667,7 @@
  
         function pickWinner(r, i, slot) {
             const pk = state.picks[state.picksActive];
-            if (!pk || pk.complete) return; // vergrendeld
+            if (!pk || !canEditPick(pk)) return; // vergrendeld of niet van jou
             const pl = pickMatchPlayers(pk, r, i)[slot - 1];
             if (!pl || pk.picks[r][i] === pl.name) return;
             const wasFull = countPicks(pk, r) === pk.picks[r].length;
@@ -2532,6 +2696,7 @@
         }
  
         async function deletePick(encKey, confirmed = false) {
+            if (!isAdmin()) return;
             const key = decodeURIComponent(encKey);
             const pk = state.picks[key];
             if (!pk) return;
@@ -2558,6 +2723,7 @@
             if (!board || !editor) return;
             const tree = treeArg || computeTournamentTree();
  
+            renderPicksChrome();
             const info = document.getElementById('picks-points-info');
             if (info) info.textContent = 'Punten per goede winnaar: ' + ROUNDS_META.map((m, i) => `${m.short} ${PICK_POINTS[i]}`).join(' · ');
  
@@ -2568,7 +2734,7 @@
  
             let html = '';
             if (!all.length) {
-                html = '<p class="text-sm text-slate-500">Nog geen voorspellingen. Voer hieronder de eerste in.</p>';
+                html = '<p class="text-sm text-slate-500">' + (isAdmin() ? 'Nog geen voorspellingen. Voer hieronder de eerste in.' : (authState.user ? 'Je hebt nog geen voorspelling.' : 'Log in om je voorspelling te zien of in te vullen.')) + '</p>';
             } else {
                 if (done.length) {
                     let rank = 0, prev = null;
@@ -2604,16 +2770,22 @@
             const total = countPicks(pk);
             const r = state.picksRound;
             const meta = ROUNDS_META[r - 1];
-            const locked = pk.complete;
+            const locked = !canEditPick(pk);
+            const own = isOwnPick(pk);
+            const statusTxt = pk.complete ? '🔒 Compleet en vergrendeld'
+                : (!isAdmin() && state.pickLocked) ? '🔒 Invoer gesloten'
+                : (!isAdmin() && !own) ? '🔒 Alleen bekijken'
+                : `Bezig: ${total}/${PICK_TOTAL} winnaars gekozen`;
  
             let h = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
                 <div class="flex items-center justify-between gap-3 flex-wrap">
                     <div>
                         <h2 class="text-lg font-bold text-white">${escHtml(pk.name)}</h2>
-                        <p class="text-xs ${locked ? 'text-emerald-400' : 'text-amber-400'}">${locked ? '🔒 Compleet en vergrendeld' : `Bezig: ${total}/${PICK_TOTAL} winnaars gekozen`}</p>
+                        <p class="text-xs ${locked ? 'text-emerald-400' : 'text-amber-400'}">${statusTxt}${own && !isAdmin() ? ' · jouw voorspelling' : ''}</p>
                     </div>
                     <div class="flex gap-2">
-                        <button onclick="deletePick('${enc}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Verwijderen</button>
+                        ${isAdmin() && pk.complete ? `<button onclick="unlockPick('${enc}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition">Ontgrendelen</button>` : ''}
+                        ${isAdmin() ? `<button onclick="deletePick('${enc}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Verwijderen</button>` : ''}
                         <button onclick="closePick()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition">Sluiten</button>
                     </div>
                 </div>
@@ -2623,6 +2795,9 @@
                         <button onclick="deletePick('${enc}', true)" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-500 transition">Ja, verwijderen</button>
                         <button onclick="cancelDeletePick()" class="px-4 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700 transition">Nee</button>
                     </div></div>` : ''}
+                ${isRestricted() && isAdmin() ? `<div class="flex gap-2 flex-wrap items-center"><span class="text-[11px] text-slate-500">Koppel aan account (e-mail):</span>
+                    <input id="claim-email-in" type="email" value="${escHtml(pk.claimEmail || '')}" placeholder="naam@voorbeeld.nl" class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400">
+                    <button onclick="setClaimEmail('${enc}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Opslaan</button></div>` : ''}
                 <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${Math.round(total / PICK_TOTAL * 100)}%"></div></div>
                 <div class="flex flex-wrap gap-2">`;
             ROUNDS_META.forEach(m => {
@@ -2662,15 +2837,176 @@
             editor.innerHTML = h;
         }
  
+        // ---- Inloggen -----------------------------------------------------------
+        const AUTH_ERRORS = {
+            'auth/invalid-credential': 'E-mail of wachtwoord klopt niet.',
+            'auth/wrong-password': 'E-mail of wachtwoord klopt niet.',
+            'auth/user-not-found': 'E-mail of wachtwoord klopt niet.',
+            'auth/invalid-email': 'Geen geldig e-mailadres.',
+            'auth/email-already-in-use': 'Dit e-mailadres heeft al een account. Log in of kies "Wachtwoord vergeten".',
+            'auth/weak-password': 'Kies een wachtwoord van minimaal 6 tekens.',
+            'auth/popup-closed-by-user': 'Inloggen met Google is afgebroken.',
+            'auth/unauthorized-domain': 'Dit domein staat niet in Firebase bij Authorized domains.',
+            'auth/operation-not-allowed': 'Deze inlogmethode staat nog niet aan in Firebase.',
+            'auth/too-many-requests': 'Te veel pogingen. Probeer het later opnieuw.'
+        };
+        function authMsg(text, ok = false) {
+            const el = document.getElementById('auth-msg');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'text-xs ' + (ok ? 'text-emerald-300' : 'text-rose-300') + (text ? '' : ' hidden');
+        }
+        function authErr(e) { authMsg(AUTH_ERRORS[e.code] || ('Mislukt: ' + (e.code || e.message))); }
+
+        function renderAuthModal() {
+            const body = document.getElementById('auth-body');
+            const title = document.getElementById('auth-title');
+            if (!body) return;
+            const u = authState.user;
+            const inputCls = 'w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400';
+            if (!u) {
+                title.textContent = 'Inloggen';
+                body.innerHTML = `<div class="space-y-3">
+                    <button onclick="loginGoogle()" class="w-full px-4 py-2.5 rounded-xl bg-white text-slate-900 text-sm font-bold hover:bg-slate-200 transition">Doorgaan met Google</button>
+                    <div class="text-center text-[11px] text-slate-500">of met e-mail</div>
+                    <input id="auth-email" type="email" autocomplete="email" placeholder="E-mailadres" class="${inputCls}">
+                    <input id="auth-pass" type="password" autocomplete="current-password" placeholder="Wachtwoord" class="${inputCls}" onkeydown="if(event.key==='Enter')loginEmail()">
+                    <div class="flex gap-2">
+                        <button onclick="loginEmail()" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold hover:bg-emerald-400 transition">Inloggen</button>
+                        <button onclick="signupEmail()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 text-sm font-semibold text-slate-200 hover:bg-slate-700 transition">Account maken</button>
+                    </div>
+                    <button onclick="resetPassword()" class="text-xs text-slate-400 hover:text-white underline">Wachtwoord vergeten</button>
+                </div>`;
+            } else {
+                title.textContent = 'Account';
+                const unverified = !u.emailVerified && u.email;
+                body.innerHTML = `<div class="space-y-3 text-sm text-slate-300">
+                    <p>Ingelogd als <strong class="text-white">${escHtml(u.displayName || u.email || u.uid)}</strong>${u.email ? `<br><span class="text-xs text-slate-500">${escHtml(u.email)}</span>` : ''}</p>
+                    <p class="text-xs ${isAdmin() ? 'text-emerald-400' : 'text-slate-500'}">${isRestricted() ? (isAdmin() ? 'Rol: beheerder' : 'Rol: deelnemer') : 'Beheerder nog niet ingesteld: iedereen kan nu alles aanpassen.'}</p>
+                    ${unverified ? `<p class="text-xs text-amber-300">Je e-mailadres is nog niet bevestigd. Pas daarna kan de beheerder een bestaande voorspelling aan je account koppelen.</p>
+                        <button onclick="sendVerify()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">Stuur bevestigingsmail</button>` : ''}
+                    ${(!isRestricted() || isAdmin()) ? `<div><p class="text-[11px] text-slate-500 mb-1">Account-id (uid), nodig om jou als beheerder in te stellen:</p>
+                        <code class="block break-all select-all px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-[11px] text-emerald-300">${escHtml(u.uid)}</code></div>` : ''}
+                    <button onclick="logout()" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 text-sm font-semibold text-slate-200 hover:bg-slate-700 transition">Uitloggen</button>
+                </div>`;
+            }
+        }
+        function openLogin() { authMsg(''); renderAuthModal(); document.getElementById('auth-modal').classList.remove('hidden'); }
+        function closeLogin() { document.getElementById('auth-modal').classList.add('hidden'); }
+        async function loginGoogle() {
+            try { await signInWithPopup(auth, new GoogleAuthProvider()); closeLogin(); } catch (e) { authErr(e); }
+        }
+        function authFields() {
+            return { email: document.getElementById('auth-email').value.trim(), pass: document.getElementById('auth-pass').value };
+        }
+        async function loginEmail() {
+            const { email, pass } = authFields();
+            if (!email || !pass) { authMsg('Vul e-mail en wachtwoord in.'); return; }
+            try { await signInWithEmailAndPassword(auth, email, pass); closeLogin(); } catch (e) { authErr(e); }
+        }
+        async function signupEmail() {
+            const { email, pass } = authFields();
+            if (!email || !pass) { authMsg('Vul e-mail en wachtwoord in.'); return; }
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, email, pass);
+                try { await sendEmailVerification(cred.user); } catch (e) { /* niet fataal */ }
+                closeLogin();
+                showToast('Account gemaakt. Check je mail om je adres te bevestigen.', 'success');
+            } catch (e) { authErr(e); }
+        }
+        async function resetPassword() {
+            const email = document.getElementById('auth-email').value.trim();
+            if (!email) { authMsg('Vul eerst je e-mailadres in.'); return; }
+            try { await sendPasswordResetEmail(auth, email); authMsg('Mail voor nieuw wachtwoord is verstuurd.', true); } catch (e) { authErr(e); }
+        }
+        async function sendVerify() {
+            try { await sendEmailVerification(authState.user); showToast('Bevestigingsmail verstuurd.', 'success'); } catch (e) { showToast('Versturen mislukt: ' + escHtml(e.code || e.message), 'error'); }
+        }
+        async function logout() { try { await signOut(auth); } catch (e) { /* negeren */ } closeLogin(); }
+
+        // Knop in de header, rol-classes op <body> en de kaarten op de Voorspellingen-tab
+        function renderAuthBar() {
+            const u = authState.user;
+            const btn = document.getElementById('auth-btn');
+            if (btn) {
+                btn.textContent = u ? (isRestricted() && isAdmin() ? '👑 ' : '👤 ') + (u.displayName || u.email || 'Account').split(' ')[0] : 'Inloggen';
+                btn.className = u ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition'
+                                  : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 transition';
+            }
+            document.body.classList.toggle('not-admin', !isAdmin());
+            document.body.classList.toggle('participant', isRestricted() && !isAdmin());
+            const m = document.getElementById('auth-modal');
+            if (m && !m.classList.contains('hidden')) renderAuthModal();
+        }
+
+        function renderPicksChrome() {
+            const note = document.getElementById('picks-note');
+            if (note) {
+                const show = isRestricted() && !isAdmin() && !state.pickLocked;
+                note.classList.toggle('hidden', !show);
+                note.textContent = show ? 'Voorspellingen van anderen zijn zichtbaar zodra de invoer op slot staat.' : '';
+            }
+            const ls = document.getElementById('lock-status'), lb = document.getElementById('lock-btn');
+            if (ls && lb) {
+                ls.textContent = state.pickLocked ? '🔒 Gesloten: deelnemers kunnen niets meer invoeren of wijzigen.' : '🟢 Open: deelnemers kunnen hun eigen voorspelling invullen.';
+                lb.textContent = state.pickLocked ? 'Invoer weer openen' : 'Invoer sluiten';
+            }
+            const own = document.getElementById('picks-own');
+            if (own && isRestricted() && !isAdmin()) {
+                const u = authState.user;
+                if (myPickKey()) own.classList.add('hidden');
+                else {
+                    own.classList.remove('hidden');
+                    if (!u) own.innerHTML = `<h2 class="text-sm font-bold text-white mb-2">Doe mee</h2><p class="text-xs text-slate-400 mb-3">Log in om je eigen voorspelling in te vullen.</p><button onclick="openLogin()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold hover:bg-emerald-400 transition">Inloggen</button>`;
+                    else if (state.pickLocked) own.innerHTML = `<h2 class="text-sm font-bold text-white mb-2">Invoer gesloten</h2><p class="text-xs text-slate-400">Je kunt geen nieuwe voorspelling meer maken. Neem contact op met de beheerder.</p>`;
+                    else {
+                        const keep = document.getElementById('picks-own-name');
+                        const val = keep ? keep.value : (u.displayName || '');
+                        own.innerHTML = `<h2 class="text-sm font-bold text-white mb-2">Jouw voorspelling invoeren</h2>
+                            <div class="flex gap-2 flex-wrap"><input id="picks-own-name" type="text" maxlength="40" autocomplete="off" placeholder="Je naam" value="${escHtml(val)}" onkeydown="if(event.key==='Enter')startOwnPick()" class="flex-1 min-w-[200px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                            <button onclick="startOwnPick()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold hover:bg-emerald-400 transition">Start</button></div>
+                            <p class="text-[11px] text-slate-500 mt-2">Klik per wedstrijd op de winnaar. Zodra alle 127 winnaars gekozen zijn, is je voorspelling definitief. Wijzigen daarna kan alleen via de beheerder.</p>`;
+                    }
+                }
+            }
+        }
+
+        window.openLogin = openLogin;
+        window.closeLogin = closeLogin;
+        window.loginGoogle = loginGoogle;
+        window.loginEmail = loginEmail;
+        window.signupEmail = signupEmail;
+        window.resetPassword = resetPassword;
+        window.sendVerify = sendVerify;
+        window.logout = logout;
+        window.startOwnPick = startOwnPick;
+        window.toggleLock = toggleLock;
+        window.unlockPick = unlockPick;
+        window.setClaimEmail = setClaimEmail;
+
         async function init() {
             state.scheduleDate = defaultScheduleDate();
             state.scores = createInitialScores();
             renderAll();          // direct tonen
             await loadState();    // daarna Firestore laden
             await loadPicks();    // voorspellingen (pool) laden
+            renderAuthBar();
             renderAll();
         }
-        init();
+
+        // Start pas als Firebase Auth weet wie er is ingelogd (valt na 4 s terug op uitgelogd)
+        let started = false;
+        async function startOnce() { if (started) return; started = true; await init(); }
+        setTimeout(startOnce, 4000);
+        onAuthStateChanged(auth, async user => {
+            authState.user = user;
+            authState.ready = true;
+            if (!started) { await startOnce(); return; }
+            state.picksActive = null;
+            renderAuthBar();
+            await loadPicks();
+            renderAll();
+        });
     </script>
 </body>
 </html>

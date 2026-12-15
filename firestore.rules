@@ -1,0 +1,60 @@
+// Concept-regels voor wk-darts-2027. NIET getest tegen echte Firebase (zie PR).
+// Pas VUL_HIER_ADMIN_UID_IN aan naar jouw uid (zichtbaar in het inlogvenster van de site).
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == 'VUL_HIER_ADMIN_UID_IN'; }
+
+    // Invoer gesloten? (document settings/lock met locked: true; ontbreekt het, dan is de invoer open)
+    function slotClosed() {
+      return exists(/databases/$(database)/documents/settings/lock)
+        && get(/databases/$(database)/documents/settings/lock).data.locked == true;
+    }
+
+    // Eigenaar van een voorspelling: via uid, of via een door de beheerder gekoppeld (bevestigd) e-mailadres
+    function isOwner(data) {
+      return signedIn() && (
+        data.get('ownerUid', null) == request.auth.uid
+        || (request.auth.token.email_verified == true
+            && data.get('claimEmail', null) == request.auth.token.email)
+      );
+    }
+
+    // Uitslagen en instellingen: iedereen leest, alleen de beheerder schrijft
+    match /bracket/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Voorspellingen
+    match /picks/{docId} {
+      // Anderen zien voorspellingen pas als de invoer gesloten is
+      allow read: if isAdmin() || slotClosed() || isOwner(resource.data);
+
+      // Deelnemer maakt alleen zijn eigen document (id = uid) aan, zolang de invoer open is
+      allow create: if isAdmin() || (
+        signedIn() && docId == request.auth.uid
+        && request.resource.data.get('ownerUid', null) == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && !slotClosed());
+
+      // Deelnemer past alleen een eigen, nog niet complete voorspelling aan, zolang de invoer open is.
+      // Eigenaar en koppeling mogen niet veranderen.
+      allow update: if isAdmin() || (
+        isOwner(resource.data)
+        && !slotClosed()
+        && resource.data.get('complete', false) != true
+        && request.resource.data.get('ownerUid', null) == resource.data.get('ownerUid', null)
+        && request.resource.data.get('claimEmail', null) == resource.data.get('claimEmail', null));
+
+      // Verwijderen / resetten: alleen de beheerder
+      allow delete: if isAdmin();
+    }
+  }
+}
