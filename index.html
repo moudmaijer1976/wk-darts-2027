@@ -142,7 +142,7 @@
                 </div>
  
                 <!-- GLOBAL AUTOCOMPLETE SNELZOEKBALK + FOCUS-MODUS SCHAKELAAR -->
-                <div class="order-last w-full 2xl:order-none 2xl:w-auto 2xl:flex-1 2xl:max-w-2xl 2xl:mx-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div class="order-last w-full min-[1760px]:order-none min-[1760px]:w-auto min-[1760px]:flex-1 min-[1760px]:max-w-2xl min-[1760px]:mx-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     <div id="quick-search-wrapper" class="relative flex-1 min-w-0 sm:min-w-[280px]">
                         <div class="relative flex items-center">
                             <svg class="w-4 h-4 text-emerald-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -168,7 +168,7 @@
                         </div>
  
                         <!-- AUTOCOMPLETE DROPDOWN MET DIRECTE SCORE-INVOER -->
-                        <div id="quick-search-dropdown" class="hidden absolute left-0 right-0 mt-2 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl shadow-black/80 z-50 overflow-hidden max-h-[72vh] flex flex-col">
+                        <div id="quick-search-dropdown" class="hidden absolute left-0 right-0 sm:right-auto sm:w-[34rem] max-w-[calc(100vw-1.5rem)] mt-2 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl shadow-black/80 z-50 overflow-hidden max-h-[72vh] flex flex-col">
                             <!-- Dropdown Header -->
                             <div id="dropdown-header" class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-xs">
                                 <span id="dropdown-status-text" class="text-slate-300 font-medium">Gevonden wedstrijden</span>
@@ -187,7 +187,7 @@
                         onclick="toggleFocusMode()"
                         disabled
                         title="Selecteer eerst een speler in de zoekbalk om zijn route van R1 t/m Finale te isoleren"
-                        class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-400/60 hover:text-amber-300">
+                        class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-semibold whitespace-nowrap transition shrink-0 disabled:opacity-40 disabled:cursor-not-allowed bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-400/60 hover:text-amber-300">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                         </svg>
@@ -202,7 +202,7 @@
                         <span>Auto-opgeslagen</span>
                     </div>
  
-                    <button id="auth-btn" onclick="openLogin()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 transition" title="Inloggen als beheerder">🔑 Beheerder</button>
+                    <button id="auth-btn" onclick="openLogin()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-500 bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 whitespace-nowrap shrink-0 transition" title="Inloggen als beheerder">🔑 Beheerder</button>
 
                     <button onclick="exportJSON()" class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Download bracket als JSON bestand">
                         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -665,7 +665,7 @@
         // ---- Rechten -----------------------------------------------------------
         // Zolang ADMIN_UIDS leeg is, werkt de site als vroeger (iedereen kan alles).
         // Zet hier na de eerste login jouw uid in (zie inlogvenster) om de beperkingen aan te zetten.
-        const ADMIN_UIDS = [];
+        const ADMIN_UIDS = ['Lpr7AGsPjrQ6RTO6badDHuswa1y1'];
         const authState = { user: null, ready: false };
         const isRestricted = () => ADMIN_UIDS.length > 0;
         const isAdmin = () => !isRestricted() || Boolean(authState.user && ADMIN_UIDS.includes(authState.user.uid));
@@ -1227,26 +1227,26 @@
                 return `
                     <div class="p-3.5 hover:bg-slate-800/50 transition flex flex-col gap-2.5">
                         <!-- Bovenste regel: Ronde badge + Kwart + Actieknoppen -->
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                             <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold">
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold whitespace-nowrap">
                                     ${meta.name}
                                 </span>
-                                <span class="text-[11px] text-slate-400">
+                                <span class="text-[11px] text-slate-400 whitespace-nowrap">
                                     ${m.quarter > 0 ? `Kwart ${m.quarter} • ` : ''}First to ${m.setsToWin} sets
                                 </span>
                             </div>
  
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 ${targetPlayer ? `
                                     <button onclick="activateFocusForPlayer('${targetPlayer.replace(/'/g, "\\'")}')"
-                                        class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-semibold text-amber-300 transition"
+                                        class="inline-flex items-center h-7 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-semibold text-amber-300 whitespace-nowrap transition"
                                         title="Toon alle 7 rondes van ${targetPlayer}">
                                         Route R1–Fin
                                     </button>
                                 ` : ''}
                                 <button onclick="jumpToMatch(${m.round}, ${m.index}, ${m.quarter})"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-semibold text-white transition">
+                                    class="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-semibold text-white whitespace-nowrap transition">
                                     <span>Ga naar wedstrijd</span>
                                     <svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
@@ -1256,7 +1256,7 @@
                         </div>
  
                         <!-- Onderste regel: Spelers + Directe Score-invoer -->
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2">
+                        <div class="flex flex-col gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2">
                             <div class="flex-1 min-w-0 space-y-1">
                                 <div class="flex items-center gap-1.5 text-xs ${m.winner === m.p1 ? 'text-emerald-400 font-bold' : (p1Match ? 'text-amber-300 font-semibold' : 'text-slate-200')}">
                                     <span>${p1Flag}</span>
@@ -1269,7 +1269,7 @@
                             </div>
  
                             <!-- Directe invulvelden + Opslaan knop -->
-                            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                            <div class="flex items-center gap-1.5 shrink-0 self-end">
                                 <input type="number"
                                     id="qs-inp-${m.round}-${m.index}-1"
                                     min="0" max="${m.setsToWin}"
@@ -2935,9 +2935,11 @@
             const u = authState.user;
             const btn = document.getElementById('auth-btn');
             if (btn) {
-                btn.textContent = u ? (isRestricted() && isAdmin() ? '👑 ' : '👤 ') + (u.displayName || u.email || 'Account').split(' ')[0] : '🔑 Beheerder';
-                btn.className = u ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition'
-                                  : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 transition';
+                btn.textContent = u ? (isRestricted() && isAdmin() ? '👑 Beheerder' : '👤 Account') : '🔑 Beheerder';
+                btn.title = u ? (u.email || u.displayName || 'Account') + ' (klik voor account)' : 'Inloggen als beheerder';
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium whitespace-nowrap shrink-0 transition ' + (u
+                    ? 'bg-slate-800/90 hover:bg-slate-700 border-slate-700 text-slate-200'
+                    : 'bg-emerald-500 hover:bg-emerald-400 border-emerald-500 text-slate-950 font-bold');
             }
             document.body.classList.toggle('not-admin', !isAdmin());
             document.body.classList.toggle('participant', isRestricted() && !isAdmin());
