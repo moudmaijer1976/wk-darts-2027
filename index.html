@@ -202,7 +202,7 @@
                         <span>Auto-opgeslagen</span>
                     </div>
  
-                    <button id="auth-btn" onclick="openLogin()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 transition" title="Inloggen of account beheren">Inloggen</button>
+                    <button id="auth-btn" onclick="openLogin()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 transition" title="Inloggen als beheerder">🔑 Beheerder</button>
 
                     <button onclick="exportJSON()" class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Download bracket als JSON bestand">
                         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -636,11 +636,8 @@
             getDoc,
             setDoc,
             deleteDoc,
-            updateDoc,
             collection,
             getDocs,
-            query,
-            where,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
         import {
@@ -649,9 +646,6 @@
             GoogleAuthProvider,
             signInWithPopup,
             signInWithEmailAndPassword,
-            createUserWithEmailAndPassword,
-            sendPasswordResetEmail,
-            sendEmailVerification,
             signOut
         } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
  
@@ -829,7 +823,9 @@
             picksActive: null,
             picksRound: 1,
             picksDeleteArm: null,
-            claims: {}, // pickId -> e-mail, alleen geladen voor de beheerder
+            localPickId: null, // id van de voorspelling die op dit apparaat is ingevuld
+            picksSubmitArm: false,
+            picksDiscardArm: false,
             pickLocked: false // invoer voorspellingen gesloten (settings/lock)
         };
  
@@ -2478,50 +2474,29 @@
             return { points, correct, decided };
         }
  
-        // Welke voorspelling-documenten mag deze bezoeker lezen? Beheerder of gesloten invoer: alles.
-        // Anders alleen de eigen voorspelling(en).
+        // Welke voorspelling-documenten mag deze bezoeker lezen? Alleen de beheerder, of iedereen zodra de invoer gesloten is.
         async function fetchPickDocs() {
-            const out = new Map();
-            const add = (s, claimed = false) => s.forEach(d => out.set(d.id, { id: d.id, data: d.data(), claimed: claimed || (out.get(d.id) || {}).claimed }));
-            state.claims = {};
-            if (isAdmin() || state.pickLocked) {
-                add(await getDocs(collection(db, 'picks')));
-                if (isRestricted() && isAdmin()) {
-                    try { (await getDocs(collection(db, 'claims'))).forEach(d => { state.claims[d.data().pickId] = d.id; }); }
-                    catch (e) { console.error('Koppelingen laden mislukt:', e); }
-                }
-                // Een gekoppelde deelnemer herkent zijn eigen voorspelling ook na het slot
-                const u0 = authState.user;
-                if (u0 && u0.email && u0.emailVerified && !isAdmin()) {
-                    try {
-                        const c = await getDoc(doc(db, 'claims', u0.email.toLowerCase()));
-                        if (c.exists() && out.has(c.data().pickId)) out.get(c.data().pickId).claimed = true;
-                    } catch (e) { /* geen koppeling */ }
-                }
-                return [...out.values()];
-            }
-            const u = authState.user;
-            if (!u) return [];
-            add(await getDocs(query(collection(db, 'picks'), where('ownerUid', '==', u.uid))));
-            if (u.email && u.emailVerified) {
-                try {
-                    // Koppeling staat in een apart document dat alleen jij (en de beheerder) kunt lezen
-                    const c = await getDoc(doc(db, 'claims', u.email.toLowerCase()));
-                    if (c.exists()) {
-                        const p = await getDoc(doc(db, 'picks', c.data().pickId));
-                        if (p.exists()) add([p], true);
-                    }
-                } catch (e) { /* geen koppeling */ }
-            }
-            return [...out.values()];
+            if (!(isAdmin() || state.pickLocked)) return [];
+            const s = await getDocs(collection(db, 'picks'));
+            return s.docs.map(d => ({ id: d.id, data: d.data() }));
         }
 
-        function isOwnPick(pk) {
-            const u = authState.user;
-            if (!u || !pk) return false;
-            if (pk.ownerUid && pk.ownerUid === u.uid) return true;
-            return pk.claimed === true;
+        // Voorspelling van een deelnemer zonder inlog: concept en ingediende kopie staan in deze browser
+        const LOCAL_PICK_KEY = 'pdc_my_pick_v1';
+        function readLocalPick() {
+            try {
+                const r = JSON.parse(localStorage.getItem(LOCAL_PICK_KEY) || 'null');
+                if (!r || !r.id || !r.name) return null;
+                const pk = { id: r.id, name: r.name, picks: normalizePicks(r.picks), complete: false, local: true, submitted: r.submitted === true };
+                pk.complete = pk.submitted && countPicks(pk) === PICK_TOTAL;
+                return pk;
+            } catch (e) { return null; }
         }
+        function writeLocalPick(pk) {
+            try { localStorage.setItem(LOCAL_PICK_KEY, JSON.stringify({ id: pk.id, name: pk.name, picks: pk.picks, submitted: pk.submitted === true })); } catch (e) { /* vol of geblokkeerd */ }
+        }
+
+        function isOwnPick(pk) { return Boolean(pk && state.localPickId && pk.id === state.localPickId); }
         function myPickKey() { return Object.keys(state.picks).find(k => isOwnPick(state.picks[k])) || null; }
         function firstOpenRound(pk) {
             let r = 1;
@@ -2532,7 +2507,7 @@
         function canEditPick(pk) {
             if (!pk || pk.complete) return false;
             if (isAdmin()) return true;
-            return !state.pickLocked && isOwnPick(pk);
+            return pk.local === true && !pk.submitted && !state.pickLocked;
         }
 
         async function loadPicks() {
@@ -2551,16 +2526,19 @@
                 const docs = await fetchPickDocs();
                 const prevActive = state.picksActive;
                 state.picks = {};
-                docs.forEach(({ id, data, claimed }) => {
+                docs.forEach(({ id, data }) => {
                     if (!data || !data.name) return;
                     let key = pickKey(data.name);
-                    // Dubbele namen (twee accounts): maak de sleutel uniek zodat niemand overschreven wordt
+                    // Dubbele namen: maak de sleutel uniek zodat niemand overschreven wordt
                     if (state.picks[key] && state.picks[key].id !== id) key += ' #' + id.slice(0, 6);
-                    const pk = { id, name: data.name, picks: normalizePicks(data.picks), complete: false,
-                                 ownerUid: data.ownerUid || null, claimed: Boolean(claimed), claimEmail: state.claims[id] || null };
+                    const pk = { id, name: data.name, picks: normalizePicks(data.picks), complete: false };
                     pk.complete = data.complete === true && countPicks(pk) === PICK_TOTAL;
                     state.picks[key] = pk;
                 });
+                const lp = readLocalPick();
+                state.localPickId = lp ? lp.id : null;
+                // Zonder toegang tot de database zie je alleen je eigen voorspelling van dit apparaat
+                if (lp && !(isAdmin() || state.pickLocked)) state.picks[pickKey(lp.name)] = lp;
                 state.picksActive = state.picks[prevActive] ? prevActive : null;
                 if (!state.picksActive && !isAdmin()) {
                     const mk = myPickKey();
@@ -2574,12 +2552,12 @@
         }
  
         async function savePick(pk) {
+            if (pk.local) { writeLocalPick(pk); return; }
             try {
                 await setDoc(doc(db, 'picks', pk.id), {
                     name: pk.name,
                     picks: pk.picks,
                     complete: pk.complete,
-                    ownerUid: pk.ownerUid || null,
                     updatedAt: serverTimestamp()
                 });
             } catch (e) {
@@ -2607,22 +2585,53 @@
             renderPicks();
         }
  
-        // Deelnemer start zijn eigen voorspelling (document-id = uid)
+        // Deelnemer start zijn eigen voorspelling (zonder inlog; blijft op dit apparaat tot indienen)
         function startOwnPick() {
-            const u = authState.user;
-            if (!u) { openLogin(); return; }
             if (state.pickLocked) { showToast('De invoer is gesloten.', 'error'); return; }
-            if (myPickKey()) return;
+            if (state.localPickId) return;
             const input = document.getElementById('picks-own-name');
             const name = (input ? input.value : '').trim().replace(/\s+/g, ' ');
             if (!name) { showToast('Vul eerst je naam in.', 'error'); return; }
-            const pk = { id: u.uid, name, picks: emptyPicks(), complete: false, ownerUid: u.uid, claimed: false, claimEmail: null };
-            let key = pickKey(name);
-            if (state.picks[key]) key += ' #' + u.uid.slice(0, 6);
+            const key = pickKey(name);
+            const pk = { id: pickDocId(key), name, picks: emptyPicks(), complete: false, local: true, submitted: false };
+            state.localPickId = pk.id;
             state.picks[key] = pk;
             state.picksActive = key;
             state.picksRound = 1;
-            savePick(pk);
+            writeLocalPick(pk);
+            renderPicks();
+        }
+
+        // Eenmalig indienen: nieuw document in Firestore, daarna alleen nog te wijzigen door de beheerder
+        async function submitPick(confirmed = false) {
+            const pk = state.picks[state.picksActive];
+            if (!pk || !pk.local || pk.submitted || countPicks(pk) !== PICK_TOTAL) return;
+            if (!confirmed) { state.picksSubmitArm = true; renderPicks(); return; }
+            state.picksSubmitArm = false;
+            try {
+                await setDoc(doc(db, 'picks', pk.id), { name: pk.name, picks: pk.picks, complete: true, updatedAt: serverTimestamp() });
+                pk.submitted = true;
+                pk.complete = true;
+                writeLocalPick(pk);
+                showToast('Je voorspelling is ingediend.', 'success');
+            } catch (e) {
+                console.error('Indienen mislukt:', e);
+                showToast(e.code === 'permission-denied'
+                    ? 'Indienen niet gelukt: deze naam bestaat al of de invoer is gesloten. Neem contact op met de beheerder.'
+                    : 'Indienen mislukt: ' + escHtml(e.code || e.message), 'error');
+            }
+            renderPicks();
+        }
+
+        function discardLocalPick(confirmed = false) {
+            const pk = state.picks[state.picksActive];
+            if (!pk || !pk.local || pk.submitted) return;
+            if (!confirmed) { state.picksDiscardArm = true; renderPicks(); return; }
+            state.picksDiscardArm = false;
+            try { localStorage.removeItem(LOCAL_PICK_KEY); } catch (e) { /* negeren */ }
+            delete state.picks[state.picksActive];
+            state.picksActive = null;
+            state.localPickId = null;
             renderPicks();
         }
 
@@ -2647,27 +2656,6 @@
             pk.complete = false;
             await savePick(pk);
             showToast(`Voorspelling van ${escHtml(pk.name)} is ontgrendeld.`, 'info');
-            renderPicks();
-        }
-
-        async function setClaimEmail(encKey) {
-            if (!isAdmin()) return;
-            const pk = state.picks[decodeURIComponent(encKey)];
-            const inp = document.getElementById('claim-email-in');
-            if (!pk || !inp) return;
-            const v = inp.value.trim().toLowerCase();
-            if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { showToast('Geen geldig e-mailadres.', 'error'); return; }
-            const taken = v && Object.entries(state.claims).find(([pid, em]) => em === v && pid !== pk.id);
-            if (taken) { showToast('Dit e-mailadres is al aan een andere voorspelling gekoppeld.', 'error'); return; }
-            try {
-                if (pk.claimEmail && pk.claimEmail !== v) await deleteDoc(doc(db, 'claims', pk.claimEmail));
-                if (v) await setDoc(doc(db, 'claims', v), { pickId: pk.id, updatedAt: serverTimestamp() });
-                pk.claimEmail = v || null;
-                if (v) state.claims[pk.id] = v; else delete state.claims[pk.id];
-                showToast(v ? 'Gekoppeld aan ' + escHtml(v) : 'Koppeling verwijderd.', 'success');
-            } catch (e) {
-                showToast('Koppelen mislukt: ' + escHtml(e.code || e.message), 'error');
-            }
             renderPicks();
         }
 
@@ -2712,8 +2700,12 @@
             }
             if (!wasFull && countPicks(pk, r) === pk.picks[r].length && r < 7) state.picksRound = r + 1;
             if (countPicks(pk) === PICK_TOTAL) {
-                pk.complete = true;
-                showToast(`Voorspelling van ${escHtml(pk.name)} is compleet en vergrendeld.`, 'success');
+                if (pk.local) {
+                    showToast('Je voorspelling is compleet. Klik op Indienen om hem definitief te maken.', 'success');
+                } else {
+                    pk.complete = true;
+                    showToast(`Voorspelling van ${escHtml(pk.name)} is compleet en vergrendeld.`, 'success');
+                }
             }
             savePick(pk);
             renderPicks();
@@ -2763,7 +2755,7 @@
  
             let html = '';
             if (!all.length) {
-                html = '<p class="text-sm text-slate-500">' + (isAdmin() ? 'Nog geen voorspellingen. Voer hieronder de eerste in.' : (authState.user ? 'Je hebt nog geen voorspelling.' : 'Log in om je voorspelling te zien of in te vullen.')) + '</p>';
+                html = '<p class="text-sm text-slate-500">' + (isAdmin() ? 'Nog geen voorspellingen. Voer hieronder de eerste in.' : 'Je hebt nog geen voorspelling. Vul hieronder je eigen voorspelling in.') + '</p>';
             } else {
                 if (done.length) {
                     let rank = 0, prev = null;
@@ -2804,6 +2796,7 @@
             const statusTxt = pk.complete ? '🔒 Compleet en vergrendeld'
                 : (!isAdmin() && state.pickLocked) ? '🔒 Invoer gesloten'
                 : (!isAdmin() && !own) ? '🔒 Alleen bekijken'
+                : pk.local ? `Concept op dit apparaat: ${total}/${PICK_TOTAL} winnaars gekozen`
                 : `Bezig: ${total}/${PICK_TOTAL} winnaars gekozen`;
  
             let h = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
@@ -2815,6 +2808,7 @@
                     <div class="flex gap-2">
                         ${isAdmin() && pk.complete ? `<button onclick="unlockPick('${enc}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition">Ontgrendelen</button>` : ''}
                         ${isAdmin() ? `<button onclick="deletePick('${enc}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Verwijderen</button>` : ''}
+                        ${pk.local && !pk.submitted ? `<button onclick="discardLocalPick()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Opnieuw beginnen</button>` : ''}
                         <button onclick="closePick()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition">Sluiten</button>
                     </div>
                 </div>
@@ -2824,9 +2818,18 @@
                         <button onclick="deletePick('${enc}', true)" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-500 transition">Ja, verwijderen</button>
                         <button onclick="cancelDeletePick()" class="px-4 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700 transition">Nee</button>
                     </div></div>` : ''}
-                ${isRestricted() && isAdmin() ? `<div class="flex gap-2 flex-wrap items-center"><span class="text-[11px] text-slate-500">Koppel aan account (e-mail):</span>
-                    <input id="claim-email-in" type="email" value="${escHtml(pk.claimEmail || '')}" placeholder="naam@voorbeeld.nl" class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400">
-                    <button onclick="setClaimEmail('${enc}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">Opslaan</button></div>` : ''}
+                ${pk.local && pk.submitted ? `<div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-100">✅ Ingediend. Wijzigen kan alleen via de beheerder.</div>` : ''}
+                ${pk.local && !pk.submitted && total === PICK_TOTAL && !state.picksSubmitArm ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-500/10 p-3 flex items-center justify-between gap-3 flex-wrap">
+                    <p class="text-sm text-emerald-100">Je voorspelling is compleet. Nog niet ingediend: dat doe je met één klik.</p>
+                    <button onclick="submitPick()" class="px-4 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition">Indienen</button></div>` : ''}
+                ${state.picksSubmitArm && pk.local && !pk.submitted ? `<div class="rounded-xl border border-amber-500/60 bg-amber-950/40 p-3 flex items-center justify-between gap-3 flex-wrap">
+                    <p class="text-sm text-amber-100">Na indienen kun je niets meer wijzigen. Alleen de beheerder kan dat. Doorgaan?</p>
+                    <div class="flex gap-2"><button onclick="submitPick(true)" class="px-4 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition">Ja, indienen</button>
+                    <button onclick="state_cancelSubmit()" class="px-4 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700 transition">Nee</button></div></div>` : ''}
+                ${state.picksDiscardArm && pk.local && !pk.submitted ? `<div class="rounded-xl border border-rose-500/60 bg-rose-950/60 p-3 flex items-center justify-between gap-3 flex-wrap">
+                    <p class="text-sm text-rose-100">Je concept op dit apparaat wordt gewist. Opnieuw beginnen?</p>
+                    <div class="flex gap-2"><button onclick="discardLocalPick(true)" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-500 transition">Ja, wissen</button>
+                    <button onclick="state_cancelSubmit()" class="px-4 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700 transition">Nee</button></div></div>` : ''}
                 <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${Math.round(total / PICK_TOTAL * 100)}%"></div></div>
                 <div class="flex flex-wrap gap-2">`;
             ROUNDS_META.forEach(m => {
@@ -2872,8 +2875,6 @@
             'auth/wrong-password': 'E-mail of wachtwoord klopt niet.',
             'auth/user-not-found': 'E-mail of wachtwoord klopt niet.',
             'auth/invalid-email': 'Geen geldig e-mailadres.',
-            'auth/email-already-in-use': 'Dit e-mailadres heeft al een account. Log in of kies "Wachtwoord vergeten".',
-            'auth/weak-password': 'Kies een wachtwoord van minimaal 6 tekens.',
             'auth/popup-closed-by-user': 'Inloggen met Google is afgebroken.',
             'auth/unauthorized-domain': 'Dit domein staat niet in Firebase bij Authorized domains.',
             'auth/operation-not-allowed': 'Deze inlogmethode staat nog niet aan in Firebase.',
@@ -2894,26 +2895,20 @@
             const u = authState.user;
             const inputCls = 'w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400';
             if (!u) {
-                title.textContent = 'Inloggen';
+                title.textContent = 'Beheerder inloggen';
                 body.innerHTML = `<div class="space-y-3">
+                    <p class="text-xs text-slate-400">Alleen voor de beheerder. Deelnemers hoeven niet in te loggen.</p>
                     <button onclick="loginGoogle()" class="w-full px-4 py-2.5 rounded-xl bg-white text-slate-900 text-sm font-bold hover:bg-slate-200 transition">Doorgaan met Google</button>
                     <div class="text-center text-[11px] text-slate-500">of met e-mail</div>
                     <input id="auth-email" type="email" autocomplete="email" placeholder="E-mailadres" class="${inputCls}">
                     <input id="auth-pass" type="password" autocomplete="current-password" placeholder="Wachtwoord" class="${inputCls}" onkeydown="if(event.key==='Enter')loginEmail()">
-                    <div class="flex gap-2">
-                        <button onclick="loginEmail()" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold hover:bg-emerald-400 transition">Inloggen</button>
-                        <button onclick="signupEmail()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 text-sm font-semibold text-slate-200 hover:bg-slate-700 transition">Account maken</button>
-                    </div>
-                    <button onclick="resetPassword()" class="text-xs text-slate-400 hover:text-white underline">Wachtwoord vergeten</button>
+                    <button onclick="loginEmail()" class="w-full px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold hover:bg-emerald-400 transition">Inloggen</button>
                 </div>`;
             } else {
                 title.textContent = 'Account';
-                const unverified = !u.emailVerified && u.email;
                 body.innerHTML = `<div class="space-y-3 text-sm text-slate-300">
                     <p>Ingelogd als <strong class="text-white">${escHtml(u.displayName || u.email || u.uid)}</strong>${u.email ? `<br><span class="text-xs text-slate-500">${escHtml(u.email)}</span>` : ''}</p>
                     <p class="text-xs ${isAdmin() ? 'text-emerald-400' : 'text-slate-500'}">${isRestricted() ? (isAdmin() ? 'Rol: beheerder' : 'Rol: deelnemer') : 'Beheerder nog niet ingesteld: iedereen kan nu alles aanpassen.'}</p>
-                    ${unverified ? `<p class="text-xs text-amber-300">Je e-mailadres is nog niet bevestigd. Pas daarna kan de beheerder een bestaande voorspelling aan je account koppelen.</p>
-                        <button onclick="sendVerify()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">Stuur bevestigingsmail</button>` : ''}
                     ${(!isRestricted() || isAdmin()) ? `<div><p class="text-[11px] text-slate-500 mb-1">Account-id (uid), nodig om jou als beheerder in te stellen:</p>
                         <code class="block break-all select-all px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-[11px] text-emerald-300">${escHtml(u.uid)}</code></div>` : ''}
                     <button onclick="logout()" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 text-sm font-semibold text-slate-200 hover:bg-slate-700 transition">Uitloggen</button>
@@ -2933,24 +2928,6 @@
             if (!email || !pass) { authMsg('Vul e-mail en wachtwoord in.'); return; }
             try { await signInWithEmailAndPassword(auth, email, pass); closeLogin(); } catch (e) { authErr(e); }
         }
-        async function signupEmail() {
-            const { email, pass } = authFields();
-            if (!email || !pass) { authMsg('Vul e-mail en wachtwoord in.'); return; }
-            try {
-                const cred = await createUserWithEmailAndPassword(auth, email, pass);
-                try { await sendEmailVerification(cred.user); } catch (e) { /* niet fataal */ }
-                closeLogin();
-                showToast('Account gemaakt. Check je mail om je adres te bevestigen.', 'success');
-            } catch (e) { authErr(e); }
-        }
-        async function resetPassword() {
-            const email = document.getElementById('auth-email').value.trim();
-            if (!email) { authMsg('Vul eerst je e-mailadres in.'); return; }
-            try { await sendPasswordResetEmail(auth, email); authMsg('Mail voor nieuw wachtwoord is verstuurd.', true); } catch (e) { authErr(e); }
-        }
-        async function sendVerify() {
-            try { await sendEmailVerification(authState.user); showToast('Bevestigingsmail verstuurd.', 'success'); } catch (e) { showToast('Versturen mislukt: ' + escHtml(e.code || e.message), 'error'); }
-        }
         async function logout() { try { await signOut(auth); } catch (e) { /* negeren */ } closeLogin(); }
 
         // Knop in de header, rol-classes op <body> en de kaarten op de Voorspellingen-tab
@@ -2958,7 +2935,7 @@
             const u = authState.user;
             const btn = document.getElementById('auth-btn');
             if (btn) {
-                btn.textContent = u ? (isRestricted() && isAdmin() ? '👑 ' : '👤 ') + (u.displayName || u.email || 'Account').split(' ')[0] : 'Inloggen';
+                btn.textContent = u ? (isRestricted() && isAdmin() ? '👑 ' : '👤 ') + (u.displayName || u.email || 'Account').split(' ')[0] : '🔑 Beheerder';
                 btn.className = u ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition'
                                   : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 transition';
             }
@@ -2982,19 +2959,17 @@
             }
             const own = document.getElementById('picks-own');
             if (own && isRestricted() && !isAdmin()) {
-                const u = authState.user;
                 if (myPickKey()) own.classList.add('hidden');
                 else {
                     own.classList.remove('hidden');
-                    if (!u) own.innerHTML = `<h2 class="text-sm font-bold text-white mb-2">Doe mee</h2><p class="text-xs text-slate-400 mb-3">Log in om je eigen voorspelling in te vullen.</p><button onclick="openLogin()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold hover:bg-emerald-400 transition">Inloggen</button>`;
-                    else if (state.pickLocked) own.innerHTML = `<h2 class="text-sm font-bold text-white mb-2">Invoer gesloten</h2><p class="text-xs text-slate-400">Je kunt geen nieuwe voorspelling meer maken. Neem contact op met de beheerder.</p>`;
+                    if (state.pickLocked) own.innerHTML = `<h2 class="text-sm font-bold text-white mb-2">Invoer gesloten</h2><p class="text-xs text-slate-400">Je kunt geen nieuwe voorspelling meer indienen. Neem contact op met de beheerder.</p>`;
                     else {
                         const keep = document.getElementById('picks-own-name');
-                        const val = keep ? keep.value : (u.displayName || '');
+                        const val = keep ? keep.value : '';
                         own.innerHTML = `<h2 class="text-sm font-bold text-white mb-2">Jouw voorspelling invoeren</h2>
                             <div class="flex gap-2 flex-wrap"><input id="picks-own-name" type="text" maxlength="40" autocomplete="off" placeholder="Je naam" value="${escHtml(val)}" onkeydown="if(event.key==='Enter')startOwnPick()" class="flex-1 min-w-[200px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
                             <button onclick="startOwnPick()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold hover:bg-emerald-400 transition">Start</button></div>
-                            <p class="text-[11px] text-slate-500 mt-2">Klik per wedstrijd op de winnaar. Zodra alle 127 winnaars gekozen zijn, is je voorspelling definitief. Wijzigen daarna kan alleen via de beheerder.</p>`;
+                            <p class="text-[11px] text-slate-500 mt-2">Inloggen is niet nodig. Klik per wedstrijd op de winnaar. Je concept blijft in deze browser bewaard, gebruik dus steeds hetzelfde apparaat. Met één klik dien je hem in, daarna is hij definitief. Je naam wordt zichtbaar voor iedereen zodra de invoer sluit.</p>`;
                     }
                 }
             }
@@ -3004,14 +2979,13 @@
         window.closeLogin = closeLogin;
         window.loginGoogle = loginGoogle;
         window.loginEmail = loginEmail;
-        window.signupEmail = signupEmail;
-        window.resetPassword = resetPassword;
-        window.sendVerify = sendVerify;
         window.logout = logout;
         window.startOwnPick = startOwnPick;
         window.toggleLock = toggleLock;
         window.unlockPick = unlockPick;
-        window.setClaimEmail = setClaimEmail;
+        window.submitPick = submitPick;
+        window.discardLocalPick = discardLocalPick;
+        window.state_cancelSubmit = () => { state.picksSubmitArm = false; state.picksDiscardArm = false; renderPicks(); };
 
         async function init() {
             state.scheduleDate = defaultScheduleDate();

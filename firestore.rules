@@ -1,11 +1,13 @@
 // Concept-regels voor wk-darts-2027. NIET getest tegen echte Firebase (zie PR).
+// Alleen de beheerder logt in. Deelnemers dienen anoniem eenmalig een complete voorspelling in.
 // Pas VUL_HIER_ADMIN_UID_IN aan naar jouw uid (zichtbaar in het inlogvenster van de site).
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && request.auth.uid == 'VUL_HIER_ADMIN_UID_IN'; }
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'VUL_HIER_ADMIN_UID_IN';
+    }
 
     // Invoer gesloten? (document settings/lock met locked: true; ontbreekt het, dan is de invoer open)
     function slotClosed() {
@@ -13,23 +15,21 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/settings/lock).data.locked == true;
     }
 
-    // Eigenaar van een voorspelling: via uid, of via een koppeling van de beheerder.
-    // De koppeling staat in claims/{e-mail} (niet in de voorspelling zelf), zodat e-mailadressen nooit
-    // meelezen met voorspellingen die voor iedereen zichtbaar worden.
-    function isOwner(data, docId) {
-      return signedIn() && (
-        data.get('ownerUid', null) == request.auth.uid
-        || (request.auth.token.email_verified == true
-            && exists(/databases/$(database)/documents/claims/$(request.auth.token.email))
-            && get(/databases/$(database)/documents/claims/$(request.auth.token.email)).data.pickId == docId)
-      );
-    }
-
-    // Koppelingen: alleen de beheerder, en de gekoppelde gebruiker zelf (eigen e-mailadres)
-    match /claims/{email} {
-      allow read: if isAdmin()
-        || (signedIn() && request.auth.token.email_verified == true && email == request.auth.token.email);
-      allow write: if isAdmin();
+    // Een nieuwe, complete voorspelling: 7 rondes met 64/32/16/8/4/2/1 winnaars, geen lege plekken
+    function fullPick(d) {
+      return d.keys().hasOnly(['name', 'picks', 'complete', 'updatedAt'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 40
+        && d.complete == true
+        && d.updatedAt == request.time
+        && d.picks is map
+        && d.picks.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7'])
+        && d.picks['1'] is list && d.picks['1'].size() == 64 && !(null in d.picks['1'])
+        && d.picks['2'] is list && d.picks['2'].size() == 32 && !(null in d.picks['2'])
+        && d.picks['3'] is list && d.picks['3'].size() == 16 && !(null in d.picks['3'])
+        && d.picks['4'] is list && d.picks['4'].size() == 8  && !(null in d.picks['4'])
+        && d.picks['5'] is list && d.picks['5'].size() == 4  && !(null in d.picks['5'])
+        && d.picks['6'] is list && d.picks['6'].size() == 2  && !(null in d.picks['6'])
+        && d.picks['7'] is list && d.picks['7'].size() == 1  && !(null in d.picks['7']);
     }
 
     // Uitslagen en instellingen: iedereen leest, alleen de beheerder schrijft
@@ -45,25 +45,12 @@ service cloud.firestore {
     // Voorspellingen
     match /picks/{docId} {
       // Anderen zien voorspellingen pas als de invoer gesloten is
-      allow read: if isAdmin() || slotClosed() || isOwner(resource.data, docId);
-
-      // Deelnemer maakt alleen zijn eigen document (id = uid) aan, zolang de invoer open is
-      allow create: if isAdmin() || (
-        signedIn() && docId == request.auth.uid
-        && request.resource.data.get('ownerUid', null) == request.auth.uid
-        && request.resource.data.name is string && request.resource.data.name.size() <= 40
-        && !slotClosed());
-
-      // Deelnemer past alleen een eigen, nog niet complete voorspelling aan, zolang de invoer open is.
-      // De eigenaar mag niet veranderen.
-      allow update: if isAdmin() || (
-        isOwner(resource.data, docId)
-        && !slotClosed()
-        && resource.data.get('complete', false) != true
-        && request.resource.data.get('ownerUid', null) == resource.data.get('ownerUid', null));
-
-      // Verwijderen / resetten: alleen de beheerder
-      allow delete: if isAdmin();
+      allow read: if isAdmin() || slotClosed();
+      // Iedereen mag een NIEUW document aanmaken (bestaat het al, dan weigert Firestore dit als 'update'),
+      // zolang de invoer open is en de voorspelling compleet is
+      allow create: if isAdmin() || (!slotClosed() && fullPick(request.resource.data));
+      // Wijzigen, resetten, verwijderen: alleen de beheerder
+      allow update, delete: if isAdmin();
     }
   }
 }
