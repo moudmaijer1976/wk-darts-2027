@@ -13,13 +13,23 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/settings/lock).data.locked == true;
     }
 
-    // Eigenaar van een voorspelling: via uid, of via een door de beheerder gekoppeld (bevestigd) e-mailadres
-    function isOwner(data) {
+    // Eigenaar van een voorspelling: via uid, of via een koppeling van de beheerder.
+    // De koppeling staat in claims/{e-mail} (niet in de voorspelling zelf), zodat e-mailadressen nooit
+    // meelezen met voorspellingen die voor iedereen zichtbaar worden.
+    function isOwner(data, docId) {
       return signedIn() && (
         data.get('ownerUid', null) == request.auth.uid
         || (request.auth.token.email_verified == true
-            && data.get('claimEmail', null) == request.auth.token.email)
+            && exists(/databases/$(database)/documents/claims/$(request.auth.token.email))
+            && get(/databases/$(database)/documents/claims/$(request.auth.token.email)).data.pickId == docId)
       );
+    }
+
+    // Koppelingen: alleen de beheerder, en de gekoppelde gebruiker zelf (eigen e-mailadres)
+    match /claims/{email} {
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.token.email_verified == true && email == request.auth.token.email);
+      allow write: if isAdmin();
     }
 
     // Uitslagen en instellingen: iedereen leest, alleen de beheerder schrijft
@@ -35,7 +45,7 @@ service cloud.firestore {
     // Voorspellingen
     match /picks/{docId} {
       // Anderen zien voorspellingen pas als de invoer gesloten is
-      allow read: if isAdmin() || slotClosed() || isOwner(resource.data);
+      allow read: if isAdmin() || slotClosed() || isOwner(resource.data, docId);
 
       // Deelnemer maakt alleen zijn eigen document (id = uid) aan, zolang de invoer open is
       allow create: if isAdmin() || (
@@ -45,13 +55,12 @@ service cloud.firestore {
         && !slotClosed());
 
       // Deelnemer past alleen een eigen, nog niet complete voorspelling aan, zolang de invoer open is.
-      // Eigenaar en koppeling mogen niet veranderen.
+      // De eigenaar mag niet veranderen.
       allow update: if isAdmin() || (
-        isOwner(resource.data)
+        isOwner(resource.data, docId)
         && !slotClosed()
         && resource.data.get('complete', false) != true
-        && request.resource.data.get('ownerUid', null) == resource.data.get('ownerUid', null)
-        && request.resource.data.get('claimEmail', null) == resource.data.get('claimEmail', null));
+        && request.resource.data.get('ownerUid', null) == resource.data.get('ownerUid', null));
 
       // Verwijderen / resetten: alleen de beheerder
       allow delete: if isAdmin();

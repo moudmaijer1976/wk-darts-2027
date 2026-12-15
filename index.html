@@ -829,6 +829,7 @@
             picksActive: null,
             picksRound: 1,
             picksDeleteArm: null,
+            claims: {}, // pickId -> e-mail, alleen geladen voor de beheerder
             pickLocked: false // invoer voorspellingen gesloten (settings/lock)
         };
  
@@ -2481,12 +2482,37 @@
         // Anders alleen de eigen voorspelling(en).
         async function fetchPickDocs() {
             const out = new Map();
-            const add = s => s.forEach(d => out.set(d.id, { id: d.id, data: d.data() }));
-            if (isAdmin() || state.pickLocked) { add(await getDocs(collection(db, 'picks'))); return [...out.values()]; }
+            const add = (s, claimed = false) => s.forEach(d => out.set(d.id, { id: d.id, data: d.data(), claimed: claimed || (out.get(d.id) || {}).claimed }));
+            state.claims = {};
+            if (isAdmin() || state.pickLocked) {
+                add(await getDocs(collection(db, 'picks')));
+                if (isRestricted() && isAdmin()) {
+                    try { (await getDocs(collection(db, 'claims'))).forEach(d => { state.claims[d.data().pickId] = d.id; }); }
+                    catch (e) { console.error('Koppelingen laden mislukt:', e); }
+                }
+                // Een gekoppelde deelnemer herkent zijn eigen voorspelling ook na het slot
+                const u0 = authState.user;
+                if (u0 && u0.email && u0.emailVerified && !isAdmin()) {
+                    try {
+                        const c = await getDoc(doc(db, 'claims', u0.email.toLowerCase()));
+                        if (c.exists() && out.has(c.data().pickId)) out.get(c.data().pickId).claimed = true;
+                    } catch (e) { /* geen koppeling */ }
+                }
+                return [...out.values()];
+            }
             const u = authState.user;
             if (!u) return [];
             add(await getDocs(query(collection(db, 'picks'), where('ownerUid', '==', u.uid))));
-            if (u.email && u.emailVerified) add(await getDocs(query(collection(db, 'picks'), where('claimEmail', '==', u.email.toLowerCase()))));
+            if (u.email && u.emailVerified) {
+                try {
+                    // Koppeling staat in een apart document dat alleen jij (en de beheerder) kunt lezen
+                    const c = await getDoc(doc(db, 'claims', u.email.toLowerCase()));
+                    if (c.exists()) {
+                        const p = await getDoc(doc(db, 'picks', c.data().pickId));
+                        if (p.exists()) add([p], true);
+                    }
+                } catch (e) { /* geen koppeling */ }
+            }
             return [...out.values()];
         }
 
@@ -2494,7 +2520,7 @@
             const u = authState.user;
             if (!u || !pk) return false;
             if (pk.ownerUid && pk.ownerUid === u.uid) return true;
-            return Boolean(pk.claimEmail && u.emailVerified && u.email && pk.claimEmail === u.email.toLowerCase());
+            return pk.claimed === true;
         }
         function myPickKey() { return Object.keys(state.picks).find(k => isOwnPick(state.picks[k])) || null; }
         function firstOpenRound(pk) {
@@ -2525,13 +2551,13 @@
                 const docs = await fetchPickDocs();
                 const prevActive = state.picksActive;
                 state.picks = {};
-                docs.forEach(({ id, data }) => {
+                docs.forEach(({ id, data, claimed }) => {
                     if (!data || !data.name) return;
                     let key = pickKey(data.name);
                     // Dubbele namen (twee accounts): maak de sleutel uniek zodat niemand overschreven wordt
                     if (state.picks[key] && state.picks[key].id !== id) key += ' #' + id.slice(0, 6);
                     const pk = { id, name: data.name, picks: normalizePicks(data.picks), complete: false,
-                                 ownerUid: data.ownerUid || null, claimEmail: data.claimEmail || null };
+                                 ownerUid: data.ownerUid || null, claimed: Boolean(claimed), claimEmail: state.claims[id] || null };
                     pk.complete = data.complete === true && countPicks(pk) === PICK_TOTAL;
                     state.picks[key] = pk;
                 });
@@ -2554,7 +2580,6 @@
                     picks: pk.picks,
                     complete: pk.complete,
                     ownerUid: pk.ownerUid || null,
-                    claimEmail: pk.claimEmail || null,
                     updatedAt: serverTimestamp()
                 });
             } catch (e) {
@@ -2591,7 +2616,7 @@
             const input = document.getElementById('picks-own-name');
             const name = (input ? input.value : '').trim().replace(/\s+/g, ' ');
             if (!name) { showToast('Vul eerst je naam in.', 'error'); return; }
-            const pk = { id: u.uid, name, picks: emptyPicks(), complete: false, ownerUid: u.uid, claimEmail: null };
+            const pk = { id: u.uid, name, picks: emptyPicks(), complete: false, ownerUid: u.uid, claimed: false, claimEmail: null };
             let key = pickKey(name);
             if (state.picks[key]) key += ' #' + u.uid.slice(0, 6);
             state.picks[key] = pk;
@@ -2632,9 +2657,13 @@
             if (!pk || !inp) return;
             const v = inp.value.trim().toLowerCase();
             if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { showToast('Geen geldig e-mailadres.', 'error'); return; }
+            const taken = v && Object.entries(state.claims).find(([pid, em]) => em === v && pid !== pk.id);
+            if (taken) { showToast('Dit e-mailadres is al aan een andere voorspelling gekoppeld.', 'error'); return; }
             try {
-                await updateDoc(doc(db, 'picks', pk.id), { claimEmail: v || null });
+                if (pk.claimEmail && pk.claimEmail !== v) await deleteDoc(doc(db, 'claims', pk.claimEmail));
+                if (v) await setDoc(doc(db, 'claims', v), { pickId: pk.id, updatedAt: serverTimestamp() });
                 pk.claimEmail = v || null;
+                if (v) state.claims[pk.id] = v; else delete state.claims[pk.id];
                 showToast(v ? 'Gekoppeld aan ' + escHtml(v) : 'Koppeling verwijderd.', 'success');
             } catch (e) {
                 showToast('Koppelen mislukt: ' + escHtml(e.code || e.message), 'error');
