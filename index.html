@@ -976,13 +976,27 @@
             pendingFocusId = null;
         }
  
+        // Volgende/vorige invulbare scoreveld in dezelfde tab, in de getoonde volgorde
+        // (speler 1 -> speler 2 -> volgende wedstrijd, ook over sessies/rondes heen)
+        function findAdjacentScoreInput(el, dir) {
+            const scope = el.closest('section[id^="view-"]') || document;
+            const list = Array.from(scope.querySelectorAll('input[id^="inp-"]'))
+                .filter(i => !i.disabled && i.offsetParent !== null);
+            const idx = list.indexOf(el);
+            return idx === -1 ? null : (list[idx + dir] || null);
+        }
+ 
         function handleScoreKey(event, round, index, playerNum) {
-            if (event.key !== 'Enter') return;
+            const isEnter = event.key === 'Enter';
+            const isTab = event.key === 'Tab';
+            if (!isEnter && !isTab) return;
+            if (event.ctrlKey || event.altKey || event.metaKey) return;
+ 
+            const next = findAdjacentScoreInput(event.target, isTab && event.shiftKey ? -1 : 1);
+            if (isTab && !next) return; // begin/einde van de lijst: standaard Tab-gedrag
             event.preventDefault();
  
-            if (playerNum === 1) {
-                pendingFocusId = event.target.id.replace(/-1$/, '-2');
-            }
+            if (next) pendingFocusId = next.id;
  
             // blur() vuurt onchange af (als de waarde gewijzigd is) -> updateMatchScore -> renderAll,
             // en renderAll zet daarna de focus via applyPendingFocus()
