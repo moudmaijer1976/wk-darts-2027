@@ -2369,6 +2369,9 @@
         window.cmpSetMe = cmpSetMe;
         window.cmpSetOpp = cmpSetOpp;
         window.cmpSetDarter = cmpSetDarter;
+        window.cmpDarterSearch = cmpDarterSearch;
+        window.cmpPickDarter = cmpPickDarter;
+        window.cmpDarterKey = cmpDarterKey;
         window.deletePick = deletePick;
         window.cancelDeletePick = cancelDeletePick;
         window.closePick = closePick;
@@ -2887,6 +2890,37 @@
         function cmpSetMe(enc) { state.cmp.me = decodeURIComponent(enc); renderCompare(); }
         function cmpSetOpp(enc) { state.cmp.opp = decodeURIComponent(enc); renderCompare(); }
         function cmpSetDarter(name) { state.cmp.darter = name; renderCompare(); }
+        function cmpNorm(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+        function cmpDarterMatches(v) {
+            const q = cmpNorm(v.trim());
+            if (q.length < 2) return null;
+            return Object.keys(PLAYER_BY_NAME).filter(n => cmpNorm(n).includes(q)).sort((a, b) => a.localeCompare(b, 'nl'));
+        }
+        // Zoekt tijdens het typen zonder de kaart opnieuw te tekenen, zodat de cursor blijft staan
+        function cmpDarterSearch(v) {
+            const box = document.getElementById('cmp-darter-results');
+            if (!box) return;
+            const m = cmpDarterMatches(v);
+            if (m === null) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            box.classList.remove('hidden');
+            box.innerHTML = m.length
+                ? m.slice(0, 8).map(n => {
+                    const pl = PLAYER_BY_NAME[n];
+                    return `<button type="button" onclick="cmpPickDarter(encodeURIComponent('${encodeURIComponent(n).replace(/'/g, '%27')}'))" class="w-full flex items-center gap-2 px-3 py-2 text-left text-sm text-slate-200 hover:bg-slate-800 transition"><span>${(COUNTRY_INFO[pl.country] || {}).flag || ''}</span><span class="flex-1 truncate">${escHtml(n)}</span>${pl.seed ? `<span class="text-[10px] text-slate-500">(${pl.seed})</span>` : ''}</button>`;
+                }).join('') + (m.length > 8 ? `<p class="px-3 py-1.5 text-[11px] text-slate-500">nog ${m.length - 8} resultaten, typ verder om te verfijnen</p>` : '')
+                : `<p class="px-3 py-3 text-xs text-slate-400">Geen darter gevonden voor "${escHtml(v.trim())}".</p>`;
+        }
+        function cmpPickDarter(enc) { cmpSetDarter(decodeURIComponent(decodeURIComponent(enc))); }
+        function cmpDarterKey(e) {
+            if (e.key === 'Escape') { const b = document.getElementById('cmp-darter-results'); if (b) b.classList.add('hidden'); return; }
+            if (e.key !== 'Enter') return;
+            const m = cmpDarterMatches(e.target.value);
+            if (m && m.length) cmpSetDarter(m[0]);
+        }
+        document.addEventListener('click', e => {
+            const box = document.getElementById('cmp-darter-results');
+            if (box && !box.contains(e.target) && e.target.id !== 'cmp-darter-q') box.classList.add('hidden');
+        });
 
         // Hoe ver is deze darter echt gekomen? won[r]: true = gewonnen, false = verloren, null = nog niet beslist / niet bereikt
         function cmpRealRun(name, tree) {
@@ -3060,9 +3094,15 @@
             if (!c.darter || !PLAYER_BY_NAME[c.darter]) c.darter = me.picks[7][0] || names[0];
             const real = cmpRealRun(c.darter, tree);
             const realExit = cmpExit(real);
-            let h = `<div class="flex flex-wrap items-center gap-2 mb-4"><span class="text-xs text-slate-400">Darter:</span>
-                <select onchange="cmpSetDarter(this.value)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400">
-                ${names.map(n => `<option value="${escHtml(n)}" ${n === c.darter ? 'selected' : ''}>${escHtml(n)}</option>`).join('')}</select></div>
+            const dp = PLAYER_BY_NAME[c.darter];
+            let h = `<div class="flex flex-wrap items-center gap-3 mb-4">
+                <div class="relative w-full sm:w-80">
+                    <input id="cmp-darter-q" type="text" autocomplete="off" placeholder="Zoek darter (bijv. 'gerwen' of 'littler')..."
+                        oninput="cmpDarterSearch(this.value)" onkeydown="cmpDarterKey(event)"
+                        class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                    <div id="cmp-darter-results" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl shadow-black/80 z-30 overflow-hidden"></div>
+                </div>
+                <span class="text-sm text-slate-300">Gekozen: <strong class="text-white">${(COUNTRY_INFO[dp.country] || {}).flag || ''} ${escHtml(c.darter)}</strong></span></div>
                 <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-500 text-left">
                 <th class="py-1.5 pr-3">&nbsp;</th><th class="py-1.5 pr-3"><div class="grid grid-cols-7 gap-1 min-w-[190px] text-center">${ROUNDS_META.map(m => `<span>${m.short}</span>`).join('')}</div></th><th class="py-1.5">Resultaat</th></tr></thead><tbody>
                 <tr class="border-t border-slate-800 bg-slate-800/40"><td class="py-2 pr-3 font-semibold text-white">Werkelijk</td><td class="py-2 pr-3">${cmpChips(real)}</td><td class="py-2 text-slate-300">${cmpExitText(realExit)}</td></tr>`;
