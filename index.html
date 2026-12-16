@@ -829,7 +829,7 @@
             picksSubmitArm: false,
             picksDiscardArm: false,
             pickLocked: false, // invoer voorspellingen gesloten (settings/lock)
-            cmp: { mode: 'h2h', me: null, others: [], darter: '' } // tab Vergelijken
+            cmp: { mode: 'h2h', me: null, opp: null, darter: '' } // tab Vergelijken
         };
  
         let charts = {
@@ -2367,8 +2367,7 @@
         window.setPicksRound = setPicksRound;
         window.cmpSetMode = cmpSetMode;
         window.cmpSetMe = cmpSetMe;
-        window.cmpAdd = cmpAdd;
-        window.cmpRemove = cmpRemove;
+        window.cmpSetOpp = cmpSetOpp;
         window.cmpSetDarter = cmpSetDarter;
         window.deletePick = deletePick;
         window.cancelDeletePick = cancelDeletePick;
@@ -2885,13 +2884,8 @@
                 .map(([key, pk]) => ({ key, pk })).sort((a, b) => a.pk.name.localeCompare(b.pk.name, 'nl'));
         }
         function cmpSetMode(m) { state.cmp.mode = m; renderCompare(); }
-        function cmpSetMe(enc) { state.cmp.me = decodeURIComponent(enc); state.cmp.others = state.cmp.others.filter(k => k !== state.cmp.me); renderCompare(); }
-        function cmpAdd(enc) {
-            const k = decodeURIComponent(enc);
-            if (k && !state.cmp.others.includes(k) && k !== state.cmp.me && state.cmp.others.length < 3) state.cmp.others.push(k);
-            renderCompare();
-        }
-        function cmpRemove(enc) { const k = decodeURIComponent(enc); state.cmp.others = state.cmp.others.filter(x => x !== k); renderCompare(); }
+        function cmpSetMe(enc) { state.cmp.me = decodeURIComponent(enc); renderCompare(); }
+        function cmpSetOpp(enc) { state.cmp.opp = decodeURIComponent(enc); renderCompare(); }
         function cmpSetDarter(name) { state.cmp.darter = name; renderCompare(); }
 
         // Hoe ver is deze darter echt gekomen? won[r]: true = gewonnen, false = verloren, null = nog niet beslist / niet bereikt
@@ -2942,7 +2936,7 @@
             const c = state.cmp;
             const keys = pool.map(x => x.key);
             if (!c.me || !keys.includes(c.me)) c.me = (myPickKey() && keys.includes(myPickKey())) ? myPickKey() : keys[0];
-            c.others = c.others.filter(k => keys.includes(k) && k !== c.me);
+            if (!c.opp || !keys.includes(c.opp) || c.opp === c.me) c.opp = keys.find(k => k !== c.me);
             const me = state.picks[c.me];
             const inputCls = 'px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400';
             const modeBtn = (m, label) => `<button onclick="cmpSetMode('${m}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${c.mode === m ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
@@ -2956,11 +2950,8 @@
                     ${ownKey && !isAdmin() ? `<span class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-sm font-semibold text-white">${escHtml(me.name)}</span>` :
                     `<select onchange="cmpSetMe(encodeURIComponent(this.value))" class="${inputCls}">${pool.map(x => `<option value="${escHtml(x.key)}" ${x.key === c.me ? 'selected' : ''}>${escHtml(x.pk.name)}</option>`).join('')}</select>`}`;
             if (c.mode === 'h2h') {
-                h += `<span class="text-xs text-slate-400 ml-2">tegen (max 3):</span>`;
-                c.others.forEach(k => { h += `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 text-sm text-white">${escHtml(state.picks[k].name)} <button onclick="cmpRemove('${encodeURIComponent(k)}')" class="text-slate-400 hover:text-white" aria-label="Verwijder">✕</button></span>`; });
-                if (c.others.length < 3) {
-                    h += `<select onchange="cmpAdd(encodeURIComponent(this.value))" class="${inputCls}"><option value="">+ deelnemer toevoegen</option>${pool.filter(x => x.key !== c.me && !c.others.includes(x.key)).map(x => `<option value="${escHtml(x.key)}">${escHtml(x.pk.name)}</option>`).join('')}</select>`;
-                }
+                h += `<span class="text-xs text-slate-400 ml-2">tegen:</span>
+                    <select onchange="cmpSetOpp(encodeURIComponent(this.value))" class="${inputCls}">${pool.filter(x => x.key !== c.me).map(x => `<option value="${escHtml(x.key)}" ${x.key === c.opp ? 'selected' : ''}>${escHtml(x.pk.name)}</option>`).join('')}</select>`;
             }
             h += '</div>';
 
@@ -2971,43 +2962,95 @@
 
         function cmpRenderH2H(tree, me) {
             const c = state.cmp;
-            if (!c.others.length) return '<p class="text-sm text-slate-500">Kies hierboven 1 tot 3 deelnemers om mee te vergelijken.</p>';
-            const people = [me, ...c.others.map(k => state.picks[k])];
-            let h = '<div class="overflow-x-auto mb-4"><table class="w-full text-sm"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-500 text-left"><th class="py-1.5 pr-3">Naam</th><th class="py-1.5 pr-3 text-right">Punten</th><th class="py-1.5 pr-3 text-right">Goed</th><th class="py-1.5 text-right">Zelfde keuze als ' + (isOwnPick(me) ? 'jij' : escHtml(me.name)) + '</th></tr></thead><tbody>';
-            people.forEach((pk, idx) => {
-                const sc = scorePick(pk, tree);
-                let same = 0;
-                for (let r = 1; r <= 7; r++) pk.picks[r].forEach((v, i) => { if (v === me.picks[r][i]) same++; });
-                h += `<tr class="border-t border-slate-800 ${idx === 0 ? 'bg-emerald-500/10' : ''}"><td class="py-2 pr-3 font-semibold text-white">${escHtml(pk.name)}</td>
-                    <td class="py-2 pr-3 text-right font-mono font-bold text-emerald-400">${sc.points}</td>
-                    <td class="py-2 pr-3 text-right font-mono text-slate-400">${sc.correct}/${sc.decided}</td>
-                    <td class="py-2 text-right font-mono text-slate-300">${idx === 0 ? '–' : `${same}/${PICK_TOTAL}`}</td></tr>`;
-            });
-            h += '</tbody></table></div>';
+            const runs = {};
+            const runOf = name => runs[name] || (runs[name] = cmpRealRun(name, tree));
+            // Kan deze darter nog een wedstrijd in ronde r winnen? Alleen als hij tot en met ronde r niet is uitgeschakeld.
+            const possible = (name, r) => { if (!name) return false; const res = runOf(name); for (let k = 1; k <= r; k++) if (res[k] === 'lost') return false; return true; };
+            const winsOf = (pk, name) => cmpPredRun(pk, name).wins;
+            // Bovengrens: huidige punten + alle nog open wedstrijden waarvan jouw gekozen winnaar nog kan winnen
+            const maxPts = pk => {
+                let m = scorePick(pk, tree).points;
+                for (let r = 1; r <= 7; r++) tree[r].forEach((t, i) => { if (!t.winner && possible(pk.picks[r][i], r)) m += PICK_POINTS[r - 1]; });
+                return m;
+            };
+            const roundPts = (pk, r) => { let p = 0, n = 0, d = 0; tree[r].forEach((t, i) => { if (!t.winner) return; d++; if (pk.picks[r][i] === t.winner.name) { p += PICK_POINTS[r - 1]; n++; } }); return { p, n, d }; };
+            const meName = isOwnPick(me) ? 'Jij' : me.name;
+            const meLow = isOwnPick(me) ? 'jij' : me.name;
+            const myScore = scorePick(me, tree), myMax = maxPts(me);
+            const sgn = v => v > 0 ? '+' + v : v < 0 ? '−' + Math.abs(v) : '0';
+            const dcls = v => v > 0 ? 'text-emerald-400' : v < 0 ? 'text-amber-400' : 'text-slate-500';
+            let h = '';
+            [c.opp].forEach(k => {
+                const ot = state.picks[k], oName = escHtml(ot.name);
+                const otScore = scorePick(ot, tree), otMax = maxPts(ot);
+                const diff = myScore.points - otScore.points;
+                const total = Math.max(1, myScore.points + otScore.points);
 
-            let diffTotal = 0, body = '';
-            for (let r = 1; r <= 7; r++) {
-                let rows = '', rowCount = 0;
-                for (let i = 0; i < ROUNDS_META[r - 1].matchCount; i++) {
-                    const vals = people.map(pk => pk.picks[r][i]);
-                    if (vals.every(v => v === vals[0])) continue;
-                    diffTotal++; rowCount++;
-                    const real = tree[r][i].winner;
-                    const pl = pickMatchPlayers(me, r, i);
-                    const label = pl[0] && pl[1] ? `${escHtml(pl[0].name)} – ${escHtml(pl[1].name)}` : `Wedstrijd ${i + 1}`;
-                    rows += `<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-2.5"><p class="text-[11px] text-slate-500 mb-1.5 truncate">${label}${real ? ` · uitslag: <span class="text-slate-300">${escHtml(real.name)}</span>` : ''}</p>
-                        <div class="grid gap-1.5" style="grid-template-columns:repeat(${people.length},minmax(0,1fr))">`;
-                    people.forEach((pk, idx) => {
-                        const v = pk.picks[r][i];
-                        let cls = 'bg-slate-900 text-slate-200', mark = '';
-                        if (v && real) { if (real.name === v) { cls = 'bg-emerald-500/25 border border-emerald-400 text-white'; mark = ' ✓'; } else { cls = 'bg-rose-500/20 border border-rose-500/60 text-rose-200'; mark = ' ✗'; } }
-                        rows += `<div class="px-2 py-1.5 rounded-lg text-xs ${cls}"><span class="block text-[10px] text-slate-500 truncate">${idx === 0 && isOwnPick(pk) ? 'jij' : escHtml(pk.name)}</span><span class="block truncate font-semibold">${v ? escHtml(v) : '–'}${mark}</span></div>`;
-                    });
-                    rows += '</div></div>';
+                // 1. Waar komt het verschil vandaan: per ronde
+                let rows = '';
+                for (let r = 1; r <= 7; r++) {
+                    const a = roundPts(me, r), b = roundPts(ot, r);
+                    if (!a.d) { rows += `<tr class="border-t border-slate-800 text-slate-600"><td class="py-1.5 pr-3">${ROUNDS_META[r - 1].name}</td><td class="py-1.5 pr-3 text-right" colspan="3">nog niet gespeeld</td></tr>`; continue; }
+                    const dv = a.p - b.p;
+                    rows += `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 text-slate-200">${ROUNDS_META[r - 1].name} <span class="text-[10px] text-slate-500">${a.d}/${ROUNDS_META[r - 1].matchCount} gespeeld</span></td>
+                        <td class="py-1.5 pr-3 text-right font-mono">${a.p} <span class="text-[10px] text-slate-500">(${a.n}/${a.d})</span></td>
+                        <td class="py-1.5 pr-3 text-right font-mono">${b.p} <span class="text-[10px] text-slate-500">(${b.n}/${b.d})</span></td>
+                        <td class="py-1.5 text-right font-mono font-bold ${dcls(dv)}">${sgn(dv)}</td></tr>`;
                 }
-                if (rows) body += `<details class="mt-3" ${r >= 4 ? 'open' : ''}><summary class="cursor-pointer text-xs font-bold text-slate-300 mb-2">${escHtml(ROUNDS_META[r - 1].name)} <span class="font-normal text-slate-500">· ${rowCount} verschil${rowCount === 1 ? '' : 'len'}</span></summary><div class="grid grid-cols-1 lg:grid-cols-2 gap-2">${rows}</div></details>`;
-            }
-            h += `<p class="text-xs text-slate-400">${diffTotal ? `Alleen wedstrijden waar de keuzes verschillen (${diffTotal} van ${PICK_TOTAL}). Klik op een ronde om uit te klappen.` : 'Alle keuzes zijn gelijk.'}</p>${body}`;
+
+                // 2. Kan ik nog winnen: darters die nog meedoen en waarover jullie verschillen
+                const stakes = [];
+                Object.keys(PLAYER_BY_NAME).forEach(name => {
+                    const res = runOf(name);
+                    if (res.includes('lost')) return; // al uitgeschakeld
+                    const wa = winsOf(me, name), wb = winsOf(ot, name);
+                    if (wa === wb) return;
+                    let pts = 0;
+                    for (let r = Math.min(wa, wb) + 1; r <= Math.max(wa, wb); r++) if (res[r] !== 'won') pts += PICK_POINTS[r - 1];
+                    if (pts > 0) stakes.push({ name, wa, wb, pts });
+                });
+                stakes.sort((x, y) => y.pts - x.pts || x.name.localeCompare(y.name, 'nl'));
+                const exitTxt = w => w === 7 ? '🏆 kampioen' : 'uit in ' + ROUNDS_META[w].short;
+                const verdict = myMax < otScore.points ? `<span class="text-amber-300">${escHtml(meName)} kan ${oName} niet meer inhalen.</span>`
+                    : otMax < myScore.points ? `<span class="text-emerald-300">${oName} kan ${escHtml(meLow)} niet meer inhalen.</span>`
+                    : myMax === otScore.points ? `<span class="text-slate-300">${escHtml(meName)} kan hooguit gelijk komen met ${oName}.</span>`
+                    : otMax === myScore.points ? `<span class="text-slate-300">${oName} kan hooguit gelijk komen met ${escHtml(meLow)}.</span>`
+                    : `<span class="text-sky-300">Nog alles mogelijk: ${diff >= 0 ? oName + ' kan' : escHtml(meLow) + ' kan'} de ander nog inhalen.</span>`;
+                const stakeRow = s => `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 text-slate-200 font-semibold">${escHtml(s.name)}</td>
+                    <td class="py-1.5 pr-3 ${s.wa > s.wb ? 'text-emerald-300' : 'text-slate-400'}">${exitTxt(s.wa)}</td>
+                    <td class="py-1.5 pr-3 ${s.wb > s.wa ? 'text-amber-300' : 'text-slate-400'}">${exitTxt(s.wb)}</td>
+                    <td class="py-1.5 text-right font-mono font-bold text-sky-300">${s.pts}</td></tr>`;
+
+                h += `<div class="rounded-2xl border border-slate-800 bg-slate-950/40 p-4 mb-4 space-y-5">
+                    <div>
+                        <div class="flex items-end justify-between gap-2 flex-wrap">
+                            <div><p class="text-xs text-slate-400">${escHtml(meName)}</p><p class="text-3xl font-black font-mono text-emerald-400 leading-none">${myScore.points}</p></div>
+                            <p class="text-sm font-bold text-center ${diff > 0 ? 'text-emerald-300' : diff < 0 ? 'text-amber-300' : 'text-slate-300'}">${diff === 0 ? 'Gelijk' : diff > 0 ? `${escHtml(meName)} staat ${diff} punten voor` : `${oName} staat ${-diff} punten voor`}</p>
+                            <div class="text-right"><p class="text-xs text-slate-400">${oName}</p><p class="text-3xl font-black font-mono text-amber-400 leading-none">${otScore.points}</p></div>
+                        </div>
+                        <div class="flex h-2 rounded-full overflow-hidden mt-2 bg-slate-800"><div class="bg-emerald-400" style="width:${myScore.points / total * 100}%"></div><div class="bg-amber-400" style="width:${otScore.points / total * 100}%"></div></div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm font-bold text-white mb-1">Waar komt het verschil vandaan?</h3>
+                        <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-500 text-left"><th class="py-1 pr-3">Ronde</th><th class="py-1 pr-3 text-right">${escHtml(meName)}</th><th class="py-1 pr-3 text-right">${oName}</th><th class="py-1 text-right">Verschil</th></tr></thead><tbody>${rows}
+                        <tr class="border-t-2 border-slate-700 font-bold"><td class="py-2 pr-3 text-white">Totaal</td><td class="py-2 pr-3 text-right font-mono text-emerald-400">${myScore.points}</td><td class="py-2 pr-3 text-right font-mono text-amber-400">${otScore.points}</td><td class="py-2 text-right font-mono ${dcls(diff)}">${sgn(diff)}</td></tr></tbody></table></div>
+                        <p class="text-[11px] text-slate-500 mt-1">Tussen haakjes: aantal goede winnaars van het aantal gespeelde wedstrijden.</p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm font-bold text-white mb-1">Kan ${escHtml(meLow)} nog winnen?</h3>
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <div class="rounded-xl bg-slate-900 p-3"><p class="text-[11px] text-slate-400">Maximaal haalbaar ${escHtml(meLow)}</p><p class="text-xl font-black font-mono text-emerald-400">${myMax}</p></div>
+                            <div class="rounded-xl bg-slate-900 p-3"><p class="text-[11px] text-slate-400">Maximaal haalbaar ${oName}</p><p class="text-xl font-black font-mono text-amber-400">${otMax}</p></div>
+                        </div>
+                        <p class="text-sm mb-1">${verdict}</p><p class="text-[11px] text-slate-500 mb-3">Maximaal haalbaar = huidige punten plus alle nog open wedstrijden waarvan de gekozen winnaar nog kan winnen (bovengrens).</p>
+                        ${stakes.length ? `<p class="text-xs text-slate-400 mb-1">Darters die nog meedoen en waarover jullie verschillen. Zo ver laat ieder hem komen, en dit aantal punten hangt eraan:</p>
+                        <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-500 text-left"><th class="py-1 pr-3">Darter</th><th class="py-1 pr-3">${escHtml(meName)}</th><th class="py-1 pr-3">${oName}</th><th class="py-1 text-right">Punten op het spel</th></tr></thead><tbody>${stakes.slice(0, 10).map(stakeRow).join('')}</tbody></table></div>
+                        ${stakes.length > 10 ? `<details><summary class="cursor-pointer text-[11px] text-slate-500 py-1">nog ${stakes.length - 10} darters…</summary><table class="w-full text-sm"><tbody>${stakes.slice(10).map(stakeRow).join('')}</tbody></table></details>` : ''}` : '<p class="text-xs text-slate-500">Er zijn geen darters meer in het toernooi waarover jullie verschillend voorspeld hebben.</p>'}
+                    </div>
+                </div>`;
+            });
             return h;
         }
 
