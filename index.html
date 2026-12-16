@@ -3111,7 +3111,8 @@
             const real = cmpRealRun(c.darter, tree);
             const realExit = cmpExit(real);
             const dp = PLAYER_BY_NAME[c.darter];
-            let h = `<div class="flex flex-wrap items-center gap-3 mb-4">
+            let h = `<div class="flex flex-wrap items-center gap-2 mb-4">
+                <span class="text-xs text-slate-400">Darter:</span>
                 <div id="cmp-darter-wrap" class="relative w-full sm:w-80">
                     <button type="button" onclick="cmpDarterToggle()" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white text-left hover:border-slate-500 transition">
                         <span>${(COUNTRY_INFO[dp.country] || {}).flag || ''}</span><span class="flex-1 truncate font-semibold">${escHtml(c.darter)}</span><span class="text-slate-500 text-xs">▾</span></button>
