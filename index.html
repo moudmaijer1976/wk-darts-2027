@@ -569,6 +569,8 @@
                 <div id="picks-board"></div>
             </div>
 
+            <div id="picks-compare" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5"></div>
+
             <div id="picks-own" class="participant-only bg-slate-900 border border-slate-800 rounded-2xl p-5"></div>
 
             <div class="admin-only bg-slate-900 border border-slate-800 rounded-2xl p-5">
@@ -826,7 +828,8 @@
             localPickId: null, // id van de voorspelling die op dit apparaat is ingevuld
             picksSubmitArm: false,
             picksDiscardArm: false,
-            pickLocked: false // invoer voorspellingen gesloten (settings/lock)
+            pickLocked: false, // invoer voorspellingen gesloten (settings/lock)
+            cmp: { mode: 'h2h', me: null, others: [], darter: '' } // tab Vergelijken
         };
  
         let charts = {
@@ -2362,6 +2365,11 @@
         window.openPick = openPick;
         window.pickWinner = pickWinner;
         window.setPicksRound = setPicksRound;
+        window.cmpSetMode = cmpSetMode;
+        window.cmpSetMe = cmpSetMe;
+        window.cmpAdd = cmpAdd;
+        window.cmpRemove = cmpRemove;
+        window.cmpSetDarter = cmpSetDarter;
         window.deletePick = deletePick;
         window.cancelDeletePick = cancelDeletePick;
         window.closePick = closePick;
@@ -2783,6 +2791,7 @@
                 }
             }
             board.innerHTML = html;
+            renderCompare(tree);
  
             // --- Editor ---
             const pk = state.picks[state.picksActive];
@@ -2869,6 +2878,168 @@
             editor.innerHTML = h;
         }
  
+        // ---- Vergelijken: head-to-head en darter-pad -----------------------------
+        // Werkt alleen op wat state.picks bevat: alle voorspellingen zijn voor deelnemers pas leesbaar na het sluiten van de invoer.
+        function cmpPool() {
+            return Object.entries(state.picks).filter(([, pk]) => pk.complete)
+                .map(([key, pk]) => ({ key, pk })).sort((a, b) => a.pk.name.localeCompare(b.pk.name, 'nl'));
+        }
+        function cmpSetMode(m) { state.cmp.mode = m; renderCompare(); }
+        function cmpSetMe(enc) { state.cmp.me = decodeURIComponent(enc); state.cmp.others = state.cmp.others.filter(k => k !== state.cmp.me); renderCompare(); }
+        function cmpAdd(enc) {
+            const k = decodeURIComponent(enc);
+            if (k && !state.cmp.others.includes(k) && k !== state.cmp.me && state.cmp.others.length < 3) state.cmp.others.push(k);
+            renderCompare();
+        }
+        function cmpRemove(enc) { const k = decodeURIComponent(enc); state.cmp.others = state.cmp.others.filter(x => x !== k); renderCompare(); }
+        function cmpSetDarter(name) { state.cmp.darter = name; renderCompare(); }
+
+        // Hoe ver is deze darter echt gekomen? won[r]: true = gewonnen, false = verloren, null = nog niet beslist / niet bereikt
+        function cmpRealRun(name, tree) {
+            const res = new Array(8).fill(undefined); // index 1..7
+            let alive = true;
+            for (let r = 1; r <= 7; r++) {
+                if (!alive) { res[r] = 'none'; continue; }
+                const m = tree[r].find(x => (x.p1 && x.p1.name === name) || (x.p2 && x.p2.name === name));
+                if (!m) { res[r] = 'none'; alive = false; continue; }
+                if (!m.winner) { res[r] = 'pending'; alive = false; continue; }
+                if (m.winner.name === name) res[r] = 'won'; else { res[r] = 'lost'; alive = false; }
+            }
+            return res;
+        }
+        function cmpPredRun(pk, name) {
+            let wins = 0;
+            for (let r = 1; r <= 7; r++) if (pk.picks[r].includes(name)) wins = r;
+            const res = new Array(8).fill('none');
+            for (let r = 1; r <= 7; r++) res[r] = r <= wins ? 'won' : (r === wins + 1 ? 'lost' : 'none');
+            return { wins, res };
+        }
+        function cmpExit(res) { // ronde waarin hij eruit ligt (1..7), 8 = kampioen, null = nog bezig
+            for (let r = 1; r <= 7; r++) { if (res[r] === 'lost') return r; if (res[r] === 'pending') return null; }
+            return 8;
+        }
+        function cmpExitText(e) { return e === null ? 'nog bezig' : e === 8 ? '🏆 kampioen' : 'uit in ' + ROUNDS_META[e - 1].short; }
+        function cmpChips(res) {
+            const cls = { won: 'bg-emerald-500/30 text-emerald-300 border-emerald-500/50', lost: 'bg-rose-500/20 text-rose-300 border-rose-500/50', pending: 'bg-amber-500/10 text-amber-300 border-amber-500/40', none: 'bg-slate-900 text-slate-700 border-slate-800' };
+            const sym = { won: '✓', lost: '✗', pending: '…', none: '·' };
+            let h = '<div class="grid grid-cols-7 gap-1 min-w-[190px]">';
+            for (let r = 1; r <= 7; r++) h += `<span class="text-center text-xs font-bold py-1 rounded border ${cls[res[r]]}">${sym[res[r]]}</span>`;
+            return h + '</div>';
+        }
+
+        function renderCompare(treeArg) {
+            const el = document.getElementById('picks-compare');
+            if (!el) return;
+            const pool = cmpPool();
+            if (pool.length < 2) {
+                const show = isAdmin() || state.pickLocked;
+                el.classList.toggle('hidden', !show);
+                el.innerHTML = show ? '<h2 class="text-lg font-bold text-white mb-1">🔍 Vergelijken</h2><p class="text-xs text-slate-500">Vergelijken kan zodra minstens 2 voorspellingen compleet zijn.</p>' : '';
+                return;
+            }
+            el.classList.remove('hidden');
+            const tree = treeArg || computeTournamentTree();
+            const c = state.cmp;
+            const keys = pool.map(x => x.key);
+            if (!c.me || !keys.includes(c.me)) c.me = (myPickKey() && keys.includes(myPickKey())) ? myPickKey() : keys[0];
+            c.others = c.others.filter(k => keys.includes(k) && k !== c.me);
+            const me = state.picks[c.me];
+            const inputCls = 'px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400';
+            const modeBtn = (m, label) => `<button onclick="cmpSetMode('${m}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${c.mode === m ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
+            const ownKey = myPickKey();
+
+            let h = `<div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+                <h2 class="text-lg font-bold text-white">🔍 Vergelijken</h2>
+                <div class="flex gap-2">${modeBtn('h2h', 'Head-to-head')}${modeBtn('path', 'Darter-pad')}</div></div>
+                <div class="flex flex-wrap items-center gap-2 mb-4">
+                    <span class="text-xs text-slate-400">${ownKey ? 'Jij:' : 'Basis:'}</span>
+                    ${ownKey && !isAdmin() ? `<span class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-sm font-semibold text-white">${escHtml(me.name)}</span>` :
+                    `<select onchange="cmpSetMe(encodeURIComponent(this.value))" class="${inputCls}">${pool.map(x => `<option value="${escHtml(x.key)}" ${x.key === c.me ? 'selected' : ''}>${escHtml(x.pk.name)}</option>`).join('')}</select>`}`;
+            if (c.mode === 'h2h') {
+                h += `<span class="text-xs text-slate-400 ml-2">tegen (max 3):</span>`;
+                c.others.forEach(k => { h += `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 text-sm text-white">${escHtml(state.picks[k].name)} <button onclick="cmpRemove('${encodeURIComponent(k)}')" class="text-slate-400 hover:text-white" aria-label="Verwijder">✕</button></span>`; });
+                if (c.others.length < 3) {
+                    h += `<select onchange="cmpAdd(encodeURIComponent(this.value))" class="${inputCls}"><option value="">+ deelnemer toevoegen</option>${pool.filter(x => x.key !== c.me && !c.others.includes(x.key)).map(x => `<option value="${escHtml(x.key)}">${escHtml(x.pk.name)}</option>`).join('')}</select>`;
+                }
+            }
+            h += '</div>';
+
+            if (c.mode === 'h2h') h += cmpRenderH2H(tree, me);
+            else h += cmpRenderPath(tree, pool, me);
+            el.innerHTML = h;
+        }
+
+        function cmpRenderH2H(tree, me) {
+            const c = state.cmp;
+            if (!c.others.length) return '<p class="text-sm text-slate-500">Kies hierboven 1 tot 3 deelnemers om mee te vergelijken.</p>';
+            const people = [me, ...c.others.map(k => state.picks[k])];
+            let h = '<div class="overflow-x-auto mb-4"><table class="w-full text-sm"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-500 text-left"><th class="py-1.5 pr-3">Naam</th><th class="py-1.5 pr-3 text-right">Punten</th><th class="py-1.5 pr-3 text-right">Goed</th><th class="py-1.5 text-right">Zelfde keuze als ' + (isOwnPick(me) ? 'jij' : escHtml(me.name)) + '</th></tr></thead><tbody>';
+            people.forEach((pk, idx) => {
+                const sc = scorePick(pk, tree);
+                let same = 0;
+                for (let r = 1; r <= 7; r++) pk.picks[r].forEach((v, i) => { if (v === me.picks[r][i]) same++; });
+                h += `<tr class="border-t border-slate-800 ${idx === 0 ? 'bg-emerald-500/10' : ''}"><td class="py-2 pr-3 font-semibold text-white">${escHtml(pk.name)}</td>
+                    <td class="py-2 pr-3 text-right font-mono font-bold text-emerald-400">${sc.points}</td>
+                    <td class="py-2 pr-3 text-right font-mono text-slate-400">${sc.correct}/${sc.decided}</td>
+                    <td class="py-2 text-right font-mono text-slate-300">${idx === 0 ? '–' : `${same}/${PICK_TOTAL}`}</td></tr>`;
+            });
+            h += '</tbody></table></div>';
+
+            let diffTotal = 0, body = '';
+            for (let r = 1; r <= 7; r++) {
+                let rows = '', rowCount = 0;
+                for (let i = 0; i < ROUNDS_META[r - 1].matchCount; i++) {
+                    const vals = people.map(pk => pk.picks[r][i]);
+                    if (vals.every(v => v === vals[0])) continue;
+                    diffTotal++; rowCount++;
+                    const real = tree[r][i].winner;
+                    const pl = pickMatchPlayers(me, r, i);
+                    const label = pl[0] && pl[1] ? `${escHtml(pl[0].name)} – ${escHtml(pl[1].name)}` : `Wedstrijd ${i + 1}`;
+                    rows += `<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-2.5"><p class="text-[11px] text-slate-500 mb-1.5 truncate">${label}${real ? ` · uitslag: <span class="text-slate-300">${escHtml(real.name)}</span>` : ''}</p>
+                        <div class="grid gap-1.5" style="grid-template-columns:repeat(${people.length},minmax(0,1fr))">`;
+                    people.forEach((pk, idx) => {
+                        const v = pk.picks[r][i];
+                        let cls = 'bg-slate-900 text-slate-200', mark = '';
+                        if (v && real) { if (real.name === v) { cls = 'bg-emerald-500/25 border border-emerald-400 text-white'; mark = ' ✓'; } else { cls = 'bg-rose-500/20 border border-rose-500/60 text-rose-200'; mark = ' ✗'; } }
+                        rows += `<div class="px-2 py-1.5 rounded-lg text-xs ${cls}"><span class="block text-[10px] text-slate-500 truncate">${idx === 0 && isOwnPick(pk) ? 'jij' : escHtml(pk.name)}</span><span class="block truncate font-semibold">${v ? escHtml(v) : '–'}${mark}</span></div>`;
+                    });
+                    rows += '</div></div>';
+                }
+                if (rows) body += `<details class="mt-3" ${r >= 4 ? 'open' : ''}><summary class="cursor-pointer text-xs font-bold text-slate-300 mb-2">${escHtml(ROUNDS_META[r - 1].name)} <span class="font-normal text-slate-500">· ${rowCount} verschil${rowCount === 1 ? '' : 'len'}</span></summary><div class="grid grid-cols-1 lg:grid-cols-2 gap-2">${rows}</div></details>`;
+            }
+            h += `<p class="text-xs text-slate-400">${diffTotal ? `Alleen wedstrijden waar de keuzes verschillen (${diffTotal} van ${PICK_TOTAL}). Klik op een ronde om uit te klappen.` : 'Alle keuzes zijn gelijk.'}</p>${body}`;
+            return h;
+        }
+
+        function cmpRenderPath(tree, pool, me) {
+            const c = state.cmp;
+            const names = Object.keys(PLAYER_BY_NAME).sort((a, b) => a.localeCompare(b, 'nl'));
+            if (!c.darter || !PLAYER_BY_NAME[c.darter]) c.darter = me.picks[7][0] || names[0];
+            const real = cmpRealRun(c.darter, tree);
+            const realExit = cmpExit(real);
+            let h = `<div class="flex flex-wrap items-center gap-2 mb-4"><span class="text-xs text-slate-400">Darter:</span>
+                <select onchange="cmpSetDarter(this.value)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400">
+                ${names.map(n => `<option value="${escHtml(n)}" ${n === c.darter ? 'selected' : ''}>${escHtml(n)}</option>`).join('')}</select></div>
+                <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-500 text-left">
+                <th class="py-1.5 pr-3">&nbsp;</th><th class="py-1.5 pr-3"><div class="grid grid-cols-7 gap-1 min-w-[190px] text-center">${ROUNDS_META.map(m => `<span>${m.short}</span>`).join('')}</div></th><th class="py-1.5">Resultaat</th></tr></thead><tbody>
+                <tr class="border-t border-slate-800 bg-slate-800/40"><td class="py-2 pr-3 font-semibold text-white">Werkelijk</td><td class="py-2 pr-3">${cmpChips(real)}</td><td class="py-2 text-slate-300">${cmpExitText(realExit)}</td></tr>`;
+            const rows = pool.map(({ key, pk }) => {
+                const pr = cmpPredRun(pk, c.darter);
+                const exit = pr.wins === 7 ? 8 : pr.wins + 1;
+                return { key, pk, pr, exit };
+            }).sort((a, b) => (a.key === c.me ? -1 : b.key === c.me ? 1 : 0) || b.exit - a.exit || a.pk.name.localeCompare(b.pk.name, 'nl'));
+            rows.forEach(x => {
+                let verdict = '';
+                if (realExit !== null) {
+                    const d = x.exit - realExit;
+                    verdict = d === 0 ? '<span class="text-emerald-400 font-semibold">exact goed</span>' : `<span class="text-rose-300">${Math.abs(d)} ronde${Math.abs(d) === 1 ? '' : 's'} te ${d > 0 ? 'ver' : 'kort'}</span>`;
+                }
+                h += `<tr class="border-t border-slate-800 ${x.key === state.cmp.me ? 'bg-emerald-500/10' : ''}"><td class="py-2 pr-3 font-semibold text-white">${escHtml(x.pk.name)}</td><td class="py-2 pr-3">${cmpChips(x.pr.res)}</td><td class="py-2 text-slate-300">${cmpExitText(x.exit)} ${verdict ? '· ' + verdict : ''}</td></tr>`;
+            });
+            h += '</tbody></table></div><p class="text-[11px] text-slate-500 mt-2">✓ gewonnen · ✗ verloren · … nog bezig · · niet bereikt. Voor voorspellingen is dat de ronde die hij volgens die deelnemer wint of verliest.</p>';
+            return h;
+        }
+
         // ---- Inloggen -----------------------------------------------------------
         const AUTH_ERRORS = {
             'auth/invalid-credential': 'E-mail of wachtwoord klopt niet.',
