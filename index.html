@@ -2603,6 +2603,11 @@
             const input = document.getElementById('picks-own-name');
             const name = (input ? input.value : '').trim().replace(/\s+/g, ' ');
             if (!name) { showToast('Vul eerst je naam in.', 'error'); return; }
+            // Moet overeenkomen met nameMatchesId() in firestore.rules, anders weigert de database het indienen
+            if (!/^[A-Za-z0-9]+([ -][A-Za-z0-9]+)*$/.test(name) || name.length > 40) {
+                showToast('Gebruik alleen letters (zonder accenten), cijfers, spaties en koppeltekens, maximaal 40 tekens.', 'error');
+                return;
+            }
             const key = pickKey(name);
             const pk = { id: pickDocId(key), name, picks: emptyPicks(), complete: false, local: true, submitted: false };
             state.localPickId = pk.id;
