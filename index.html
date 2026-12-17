@@ -41,6 +41,7 @@
         }
     </script>
     <style>
+        .flag-img { display: inline-block; width: 1.333em; height: 1em; vertical-align: -0.125em; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); flex-shrink: 0; }
         body {
             background-color: #090d16;
             color: #f3f4f6;
@@ -246,7 +247,7 @@
                 </button>
  
                 <button id="tab-btn-dutch" onclick="switchTab('dutch')" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
-                    <span class="text-base leading-none">🇳🇱</span>
+                    <span class="text-base leading-none"><img src="flags/nl.svg" alt="NL" title="Nederland" class="flag-img"></span>
                     <span>Team Nederland (18)</span>
                 </button>
  
@@ -528,7 +529,7 @@
             <div class="bg-gradient-to-r from-orange-950/50 via-slate-900 to-slate-900 border border-orange-500/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-4">
                     <div class="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-2xl shrink-0">
-                        🇳🇱
+                        <img src="flags/nl.svg" alt="NL" title="Nederland" class="flag-img">
                     </div>
                     <div>
                         <h2 class="text-lg font-bold text-white">Team Nederland – WK Darts 2027</h2>
@@ -690,40 +691,46 @@
         ];
  
         const COUNTRY_INFO = {
-            'ENG': { flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', name: 'Engeland' },
-            'NED': { flag: '🇳🇱', name: 'Nederland' },
-            'WAL': { flag: '🏴󠁧󠁢󠁷󠁬󠁳󠁿', name: 'Wales' },
-            'SCO': { flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', name: 'Schotland' },
-            'GER': { flag: '🇩🇪', name: 'Duitsland' },
-            'NIR': { flag: '🇬🇧', name: 'Noord-Ierland' },
-            'IRL': { flag: '🇮🇪', name: 'Ierland' },
-            'BEL': { flag: '🇧🇪', name: 'België' },
-            'POL': { flag: '🇵🇱', name: 'Polen' },
-            'AUS': { flag: '🇦🇺', name: 'Australië' },
-            'AUT': { flag: '🇦🇹', name: 'Oostenrijk' },
-            'LAT': { flag: '🇱🇻', name: 'Letland' },
-            'LTU': { flag: '🇱🇹', name: 'Litouwen' },
-            'CZE': { flag: '🇨🇿', name: 'Tsjechië' },
-            'ESP': { flag: '🇪🇸', name: 'Spanje' },
-            'SWE': { flag: '🇸🇪', name: 'Zweden' },
-            'USA': { flag: '🇺🇸', name: 'Verenigde Staten' },
-            'CAN': { flag: '🇨🇦', name: 'Canada' },
-            'JPN': { flag: '🇯🇵', name: 'Japan' },
-            'CHN': { flag: '🇨🇳', name: 'China' },
-            'IND': { flag: '🇮🇳', name: 'India' },
-            'PHI': { flag: '🇵🇭', name: 'Filipijnen' },
-            'MAC': { flag: '🇲🇴', name: 'Macau' },
-            'HKG': { flag: '🇭🇰', name: 'Hongkong' },
-            'POR': { flag: '🇵🇹', name: 'Portugal' },
-            'TUR': { flag: '🇹🇷', name: 'Turkije' },
-            'HUN': { flag: '🇭🇺', name: 'Hongarije' },
-            'NOR': { flag: '🇳🇴', name: 'Noorwegen' },
-            'ARG': { flag: '🇦🇷', name: 'Argentinië' },
-            'NZL': { flag: '🇳🇿', name: 'Nieuw-Zeeland' },
-            'KEN': { flag: '🇰🇪', name: 'Kenia' },
-            'RSA': { flag: '🇿🇦', name: 'Zuid-Afrika' }
+            'ENG': { iso: 'gb-eng', name: 'Engeland' },
+            'NED': { iso: 'nl', name: 'Nederland' },
+            'WAL': { iso: 'gb-wls', name: 'Wales' },
+            'SCO': { iso: 'gb-sct', name: 'Schotland' },
+            'GER': { iso: 'de', name: 'Duitsland' },
+            'NIR': { iso: 'gb', name: 'Noord-Ierland' },
+            'IRL': { iso: 'ie', name: 'Ierland' },
+            'BEL': { iso: 'be', name: 'België' },
+            'POL': { iso: 'pl', name: 'Polen' },
+            'AUS': { iso: 'au', name: 'Australië' },
+            'AUT': { iso: 'at', name: 'Oostenrijk' },
+            'LAT': { iso: 'lv', name: 'Letland' },
+            'LTU': { iso: 'lt', name: 'Litouwen' },
+            'CZE': { iso: 'cz', name: 'Tsjechië' },
+            'ESP': { iso: 'es', name: 'Spanje' },
+            'SWE': { iso: 'se', name: 'Zweden' },
+            'USA': { iso: 'us', name: 'Verenigde Staten' },
+            'CAN': { iso: 'ca', name: 'Canada' },
+            'JPN': { iso: 'jp', name: 'Japan' },
+            'CHN': { iso: 'cn', name: 'China' },
+            'IND': { iso: 'in', name: 'India' },
+            'PHI': { iso: 'ph', name: 'Filipijnen' },
+            'MAC': { iso: 'mo', name: 'Macau' },
+            'HKG': { iso: 'hk', name: 'Hongkong' },
+            'POR': { iso: 'pt', name: 'Portugal' },
+            'TUR': { iso: 'tr', name: 'Turkije' },
+            'HUN': { iso: 'hu', name: 'Hongarije' },
+            'NOR': { iso: 'no', name: 'Noorwegen' },
+            'ARG': { iso: 'ar', name: 'Argentinië' },
+            'NZL': { iso: 'nz', name: 'Nieuw-Zeeland' },
+            'KEN': { iso: 'ke', name: 'Kenia' },
+            'RSA': { iso: 'za', name: 'Zuid-Afrika' }
         };
  
+        // Vlaggen als kleine SVG-afbeelding (map flags/, bron: flag-icons, MIT).
+        // Emoji-vlaggen werken niet op Windows (Chrome/Edge tonen dan "NL" of een zwarte vlag).
+        Object.entries(COUNTRY_INFO).forEach(([code, c]) => {
+            c.flag = `<img src="flags/${c.iso}.svg" alt="${code}" title="${c.name}" class="flag-img" loading="lazy">`;
+        });
+
         // Exacte 64 Ronde 1 wedstrijden + tussenstand t/m 12 december 2026
         const INITIAL_R1_MATCHES = [
             // KWART 1 - SECTIE 1
@@ -1968,7 +1975,7 @@
                         <div>
                             <div class="flex items-start justify-between gap-2 mb-3">
                                 <div class="flex items-center gap-2.5">
-                                    <span class="text-xl">🇳🇱</span>
+                                    <span class="text-xl"><img src="flags/nl.svg" alt="NL" title="Nederland" class="flag-img"></span>
                                     <div>
                                         <div class="flex items-center gap-1.5">
                                             ${player.seed ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-mono text-[11px] font-bold">(${player.seed})</span>` : ''}
