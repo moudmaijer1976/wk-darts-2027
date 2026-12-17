@@ -1,4 +1,5 @@
-// Regels voor wk-darts-2027. Getest met de Firestore-emulator (28 controles).
+// Regels voor wk-darts-2027. GEGENEREERD door rules-test/gen-rules.mjs: pas dat script aan, niet dit bestand.
+// Getest met de Firestore-emulator (rules-test/rt.test.mjs).
 // Alleen de beheerder logt in. Deelnemers dienen anoniem eenmalig een complete voorspelling in.
 rules_version = '2';
 service cloud.firestore {
@@ -14,21 +15,51 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/settings/lock).data.locked == true;
     }
 
+    // Naam van een deelnemer via het openbare formulier: ASCII-letters en cijfers, woorden gescheiden door één spatie of koppelteken.
+    // Het document-ID moet de naam in kleine letters zijn (spatie als %20), zoals pickDocId() in index.html dat maakt.
+    // Zo kan één naam maar één keer voorkomen en kan een ID niet losstaan van de naam.
+    function nameMatchesId(d, docId) {
+      return d.name.matches('^[A-Za-z0-9]+([ \\-][A-Za-z0-9]+)*$')
+        && docId == d.name.lower().replace(' ', '%20');
+    }
+
     // Een nieuwe, complete voorspelling: 7 rondes met 64/32/16/8/4/2/1 winnaars, geen lege plekken
-    function fullPick(d) {
+    function shapeOk(d) {
       return d.keys().hasOnly(['name', 'picks', 'complete', 'updatedAt'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 40
         && d.complete == true
         && d.updatedAt == request.time
         && d.picks is map
         && d.picks.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7'])
-        && d.picks['1'] is list && d.picks['1'].size() == 64 && !(null in d.picks['1'])
-        && d.picks['2'] is list && d.picks['2'].size() == 32 && !(null in d.picks['2'])
-        && d.picks['3'] is list && d.picks['3'].size() == 16 && !(null in d.picks['3'])
-        && d.picks['4'] is list && d.picks['4'].size() == 8  && !(null in d.picks['4'])
-        && d.picks['5'] is list && d.picks['5'].size() == 4  && !(null in d.picks['5'])
-        && d.picks['6'] is list && d.picks['6'].size() == 2  && !(null in d.picks['6'])
-        && d.picks['7'] is list && d.picks['7'].size() == 1  && !(null in d.picks['7']);
+        && d.picks['1'] is list && d.picks['1'].size() == 64
+        && d.picks['2'] is list && d.picks['2'].size() == 32
+        && d.picks['3'] is list && d.picks['3'].size() == 16
+        && d.picks['4'] is list && d.picks['4'].size() == 8
+        && d.picks['5'] is list && d.picks['5'].size() == 4
+        && d.picks['6'] is list && d.picks['6'].size() == 2
+        && d.picks['7'] is list && d.picks['7'].size() == 1;
+    }
+
+    // Alleen echte spelers, zonder dubbelen, en elke ronde bouwt voort op de vorige (sluit ook null, getallen, lege en lange strings uit)
+    function picksConsistent(d) {
+      return d.picks['1'].hasOnly(['Luke Littler', 'Christian Kist', 'Maik Kuivenhoven', 'Adam Sevada', 'Joe Cullen', 'Tommy Morris', 'Scott Williams', 'Jeffrey de Zwaan', 'Chris Dobey', 'Cor Dekker', 'Ian White', 'Kam Weng Cheng', 'Kevin Doets', 'Dawid Herberg', 'Connor Scutt', 'Carl Wilson', 'James Wade', 'Beau Greaves', 'Gabriel Clemens', 'Mal Cuming', 'Cameron Menzies', 'Jack Drayton', 'Jeffrey de Graaf', 'David Fidler', 'Nathan Aspinall', 'Jimmy van Schie', 'Callan Rydz', 'Kaya Baysal', 'Rob Cross', 'Derek Coulson', 'Ricardo Pietreczko', 'Daniel Klose', 'Luke Humphries', 'Owen Bates', 'Bradley Brooks', 'Paul Krohne', 'William O\'Connor', 'Lihao Wen', 'Ritchie Edhouse', 'Darius Labanauskas', 'Josh Rock', 'Adam Gawlas', 'James Hurrell', 'Charlie Manby', 'Jermaine Wattimena', 'Jesús Salate', 'Ricky Evans', 'Darryl Pilgrim', 'Jonny Clayton', 'Joe Hunt', 'Cristo Reyes', 'Archie Self', 'Andrew Gilding', 'Lok-Yin Lee', 'Kim Huybrechts', 'Haruki Muramatsu', 'Martin Schindler', 'Mario Vandenbogaerde', 'Karel Sedláček', 'David Munyua', 'Krzysztof Ratajski', 'Jim Long', 'Sebastian Białecki', 'Christian Perez', 'Gian van Veen', 'Fred Krueger', 'Peter Wright', 'Henry Coates', 'Daryl Gurney', 'András Borbély', 'Mensur Suljović', 'Stef Kosters', 'Danny Noppert', 'Brayden Hall', 'Justin Hood', 'Daniel Larsson', 'Gary Anderson', 'Jurjen van der Velde', 'Michael Smith', 'Brody Klinge', 'Ross Smith', 'Rusty-Jake Rodriguez', 'Robert Owen', 'David Cameron', 'Niels Zonneveld', 'Gary Mawson', 'Madars Razma', 'Paolo Nebrida', 'Stephen Bunting', 'Motomu Sakai', 'Lukas Wenig', 'Vicky Pruim', 'Dirk van Duijvenbode', 'Rudie van Staden', 'Raymond van Barneveld', 'Gemma Hayter', 'Gerwyn Price', 'Raymond Smith', 'Alan Soutar', 'Alexander Merkx', 'Niko Springer', 'Tom Bissell', 'Brendan Dolan', 'Ryuta Arihara', 'Ryan Searle', 'Tom Sykes', 'Michael Mansell', 'Cameron Crabtree', 'Luke Woodhouse', 'Ben Robb', 'Richard Veenstra', 'Man Lok Leung', 'Michael van Gerwen', 'José Marques', 'Keane Barry', 'Fallon Sherrock', 'Ryan Joyce', 'Leon Weber', 'Mike De Decker', 'Nitin Kumar', 'Wessel Nijman', 'Jamai van den Herik', 'Max Hopp', 'Greg Ritchie', 'Damon Heta', 'Anton Östlund', 'Dave Chisnall', 'Lisa Ashton'])
+        && d.picks['2'].hasOnly(d.picks['1'])
+        && d.picks['3'].hasOnly(d.picks['2'])
+        && d.picks['4'].hasOnly(d.picks['3'])
+        && d.picks['5'].hasOnly(d.picks['4'])
+        && d.picks['6'].hasOnly(d.picks['5'])
+        && d.picks['7'].hasOnly(d.picks['6'])
+        && d.picks['1'].toSet().size() == 64
+        && d.picks['2'].toSet().size() == 32
+        && d.picks['3'].toSet().size() == 16
+        && d.picks['4'].toSet().size() == 8
+        && d.picks['5'].toSet().size() == 4
+        && d.picks['6'].toSet().size() == 2
+        && d.picks['7'].toSet().size() == 1;
+    }
+
+    function fullPick(d, docId) {
+      return shapeOk(d) && nameMatchesId(d, docId) && picksConsistent(d);
     }
 
     // Uitslagen en instellingen: iedereen leest, alleen de beheerder schrijft
@@ -46,8 +77,8 @@ service cloud.firestore {
       // Anderen zien voorspellingen pas als de invoer gesloten is
       allow read: if isAdmin() || slotClosed();
       // Iedereen mag een NIEUW document aanmaken (bestaat het al, dan weigert Firestore dit als 'update'),
-      // zolang de invoer open is en de voorspelling compleet is
-      allow create: if isAdmin() || (!slotClosed() && fullPick(request.resource.data));
+      // zolang de invoer open is en de voorspelling compleet en consistent is
+      allow create: if isAdmin() || (!slotClosed() && fullPick(request.resource.data, docId));
       // Wijzigen, resetten, verwijderen: alleen de beheerder
       allow update, delete: if isAdmin();
     }
