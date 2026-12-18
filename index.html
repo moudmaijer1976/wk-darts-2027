@@ -2381,6 +2381,7 @@
         window.cmpSetMode = cmpSetMode;
         window.openMatchPicks = openMatchPicks;
         window.closeMatchPicks = closeMatchPicks;
+        window.mpGoPath = mpGoPath;
         window.cmpSetMe = cmpSetMe;
         window.cmpSetOpp = cmpSetOpp;
         window.cmpSetDarter = cmpSetDarter;
@@ -3171,7 +3172,7 @@
         // Groepeert deelnemers op de winnaar die ze voor deze wedstrijd kozen.
         // =========================================================================
         function mpChip(name, own, sub) {
-            return `<span class="inline-flex items-baseline gap-1 px-2.5 py-1 mr-1 mb-1 rounded-full border text-xs ${own ? 'border-amber-400 text-amber-200' : 'border-slate-700 text-slate-200'} bg-slate-900">${escHtml(name)}${sub ? `<span class="text-[11px] text-slate-500">${escHtml(sub)}</span>` : ''}</span>`;
+            return `<span class="inline-flex items-baseline gap-1 px-2.5 py-1 mr-1 mb-1 rounded-full border text-xs ${own ? 'border-amber-400 text-amber-200' : 'border-slate-700 text-slate-200'} bg-slate-900">${escHtml(name)}${sub ? mpDarterLink(sub, 'text-[11px] text-slate-500') : ''}</span>`;
         }
         function mpGroup(kind, title, count, total, entries, withSub) {
             const cls = {
@@ -3184,13 +3185,26 @@
                 ? entries.map(e => mpChip(e.name, e.own, withSub ? e.darter : null)).join('')
                 : '<span class="text-xs text-slate-500 italic">Niemand</span>';
             return `<div class="rounded-xl border px-3 py-2.5 mb-2.5 ${cls}">
-                <div class="flex items-center justify-between gap-2 text-xs font-bold mb-2"><span class="min-w-0 truncate">${title}</span><span class="shrink-0 tabular-nums">${total ? `${count} van ${total}` : count}</span></div>
+                <div class="flex items-center justify-between gap-2 text-xs font-bold mb-2"><span class="min-w-0 truncate flex items-baseline gap-1">${title}</span><span class="shrink-0 tabular-nums">${total ? `${count} van ${total}` : count}</span></div>
                 <div class="flex flex-wrap">${chips}</div></div>`;
+        }
+        // Darternaam als link naar Vergelijken > Darter-pad met die darter geselecteerd
+        function mpDarterLink(name, cls = '') {
+            return `<button type="button" onclick="mpGoPath('${encodeURIComponent(name).replace(/'/g, '%27')}')" title="Bekijk het darter-pad van ${escHtml(name)}" class="min-w-0 truncate underline decoration-dotted decoration-slate-500 underline-offset-4 hover:decoration-current ${cls}">${escHtml(name)}</button>`;
+        }
+        function mpGoPath(enc) {
+            closeMatchPicks();
+            state.cmp.mode = 'path';
+            state.cmp.darter = decodeURIComponent(enc);
+            switchTab('picks');
+            renderCompare();
+            const el = document.getElementById('picks-compare');
+            if (el && !el.classList.contains('hidden')) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
         }
         function mpPlayerSide(pl, cls, right) {
             if (!pl) return `<span class="text-xs text-slate-500 italic">Nog niet bekend</span>`;
             const flag = (COUNTRY_INFO[pl.country] || {}).flag || '';
-            return `<span class="flex items-center gap-1.5 min-w-0 text-[13px] font-semibold ${cls} ${right ? 'justify-end text-right' : ''}">${right ? '' : flag}<span class="truncate">${escHtml(pl.name)}</span>${right ? flag : ''}</span>`;
+            return `<span class="flex items-center gap-1.5 min-w-0 text-[13px] font-semibold ${cls} ${right ? 'justify-end text-right' : ''}">${right ? '' : flag}${mpDarterLink(pl.name)}${right ? flag : ''}</span>`;
         }
 
         function renderMatchPicks(r, i) {
@@ -3231,12 +3245,12 @@
 
             if (played) {
                 const loser = m.loser.name;
-                groups.push({ kind: 'ok', title: `✓ Goed · ${escHtml(m.winner.name)}`, list: byDarter[m.winner.name] || [] });
-                groups.push({ kind: 'bad', title: `✗ Fout · ${escHtml(loser)}`, list: byDarter[loser] || [] });
+                groups.push({ kind: 'ok', title: `✓ Goed · ${mpDarterLink(m.winner.name)}`, list: byDarter[m.winner.name] || [] });
+                groups.push({ kind: 'bad', title: `✗ Fout · ${mpDarterLink(loser)}`, list: byDarter[loser] || [] });
                 const rest = entries.filter(e => !known.includes(e.darter));
                 if (rest.length) groups.push({ kind: 'out', title: '✗ Andere winnaar', list: rest, withSub: true });
             } else {
-                known.forEach(n => groups.push({ kind: 'neu', title: escHtml(n), list: byDarter[n] || [] }));
+                known.forEach(n => groups.push({ kind: 'neu', title: mpDarterLink(n), list: byDarter[n] || [] }));
                 const rest = entries.filter(e => !known.includes(e.darter));
                 if (known.length === 2) {
                     if (rest.length) groups.push({ kind: 'out', title: 'Andere winnaar (ligt eruit)', list: rest, withSub: true });
@@ -3245,7 +3259,7 @@
                     const restGroups = {};
                     rest.forEach(e => { (restGroups[e.darter] = restGroups[e.darter] || []).push(e); });
                     Object.entries(restGroups).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'nl'))
-                        .forEach(([n, list]) => groups.push({ kind: 'neu', title: escHtml(n), list }));
+                        .forEach(([n, list]) => groups.push({ kind: 'neu', title: mpDarterLink(n), list }));
                 }
                 // Verdeling als balk
                 const colors = ['bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-violet-500'];
