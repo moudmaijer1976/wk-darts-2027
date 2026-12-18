@@ -1,0 +1,19 @@
+name: probe-stats-source
+on:
+  push:
+    branches: [claude/project-thread-nm2r60]
+    paths: ['.github/workflows/probe-livescores.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch results page (raw HTML)
+        run: |
+          curl -sS -L -A "Mozilla/5.0 (compatible; wk-darts-2027-stats)" -o dartscores.html -w "HTTP %{http_code}, %{size_download} bytes\n" https://dartscores.co.uk/events/2027/pdc-world-darts-championship || true
+          grep -o -E ".{0,300}(102\.10|96\.96).{0,300}" dartscores.html | head -4 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages
+          path: "*.html"
