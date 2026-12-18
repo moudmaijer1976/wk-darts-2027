@@ -520,6 +520,58 @@
                     </div>
                 </div>
             </div>
+            <!-- Wedstrijdstatistieken: gemiddeldes en 180's uit stats.json -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-sm font-bold text-white">Gemiddeldes &amp; 180's</h3>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span id="mstats-source" class="text-[11px] text-slate-400"></span>
+                        <button id="mstats-fill-btn" onclick="fillMissingFromStats()" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition"></button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400">180's toernooi totaal</div>
+                        <div id="mstats-kpi-180" class="text-3xl font-extrabold text-emerald-400 font-mono">–</div>
+                        <div id="mstats-kpi-180-sub" class="text-xs text-slate-400"></div>
+                    </div>
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400">Hoogste wedstrijdgemiddelde</div>
+                        <div id="mstats-kpi-best" class="text-3xl font-extrabold text-emerald-400 font-mono">–</div>
+                        <div id="mstats-kpi-best-sub" class="text-xs text-slate-400"></div>
+                    </div>
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400">Toernooigemiddelde</div>
+                        <div id="mstats-kpi-avg" class="text-3xl font-extrabold text-emerald-400 font-mono">–</div>
+                        <div id="mstats-kpi-avg-sub" class="text-xs text-slate-400"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div>
+                        <div class="text-xs font-semibold text-slate-300 mb-2">Gemiddelde per speler (toernooi)</div>
+                        <div class="overflow-y-auto max-h-[360px] bracket-scroll">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="sticky top-0 bg-slate-900"><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                                    <th class="py-2 px-2">#</th><th class="py-2 px-2">Speler</th><th class="py-2 px-2 text-right">Wedstr.</th><th class="py-2 px-2 text-right">Gem.</th><th class="py-2 px-2 text-right">Beste</th>
+                                </tr></thead>
+                                <tbody id="mstats-avg-table" class="divide-y divide-slate-800/60"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-300 mb-2">180's per speler</div>
+                        <div class="overflow-y-auto max-h-[360px] bracket-scroll">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="sticky top-0 bg-slate-900"><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                                    <th class="py-2 px-2">Speler</th><th class="py-2 px-2 text-right">180's</th><th class="py-2 px-2 w-1/2"></th>
+                                </tr></thead>
+                                <tbody id="mstats-180-table" class="divide-y divide-slate-800/60"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-500">Toernooigemiddelde van een speler = gemiddelde van de eigen wedstrijdgemiddeldes (niet gewogen naar het aantal gegooide darts).</p>
+            </div>
         </section>
  
         <!-- ========================================================= -->
@@ -2217,6 +2269,7 @@
             const tree = computeTournamentTree();
             renderBracket(tree);
             renderDashboard(tree);
+            renderMatchStats(tree);
             renderDutchTracker(tree);
             renderSchedule(tree);
             renderPicks(tree);
@@ -3276,12 +3329,139 @@
         window.discardLocalPick = discardLocalPick;
         window.state_cancelSubmit = () => { state.picksSubmitArm = false; state.picksDiscardArm = false; renderPicks(); };
 
+        // ===== Wedstrijdstatistieken: stats.json in de repo (uitslag, 3-dart gemiddelde en 180's per wedstrijd) =====
+        state.matchStats = null;
+        function statsNameKey(n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[-.']/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
+        const fmtAvg = v => v.toFixed(2).replace('.', ',');
+
+        async function loadMatchStats() {
+            try {
+                const res = await fetch('stats.json?t=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if (!data || !Array.isArray(data.matches)) throw new Error('ongeldig bestand');
+                state.matchStats = data;
+            } catch (e) {
+                console.warn('stats.json niet geladen:', e);
+                state.matchStats = null;
+            }
+        }
+
+        // Uitslag uit stats.json voor twee spelers, in de volgorde van de bracket
+        function findStatsMatch(p1, p2) {
+            if (!state.matchStats || !p1 || !p2) return null;
+            const a = statsNameKey(p1.name), b = statsNameKey(p2.name);
+            for (const m of state.matchStats.matches) {
+                const x = statsNameKey(m.p1), y = statsNameKey(m.p2);
+                if (x === a && y === b) return { s1: m.s1, s2: m.s2 };
+                if (x === b && y === a) return { s1: m.s2, s2: m.s1 };
+            }
+            return null;
+        }
+
+        // Bracketwedstrijden zonder uitslag waarvoor stats.json een geldige uitslag heeft
+        function missingScoresFromStats(tree) {
+            const out = [];
+            const empty = v => v === null || v === undefined;
+            for (let r = 1; r <= 7; r++) {
+                tree[r].forEach(m => {
+                    if (!m.p1 || !m.p2 || m.isCompleted) return;
+                    const sc = state.scores[r][m.index] || {};
+                    if (!empty(sc.s1) || !empty(sc.s2)) return; // al (deels) ingevuld: nooit overschrijven
+                    const f = findStatsMatch(m.p1, m.p2);
+                    if (!f || !Number.isInteger(f.s1) || !Number.isInteger(f.s2)) return;
+                    const w = m.setsToWin;
+                    if ((f.s1 === w && f.s2 < w) || (f.s2 === w && f.s1 < w)) out.push({ round: r, index: m.index, s1: f.s1, s2: f.s2 });
+                });
+            }
+            return out;
+        }
+
+        async function fillMissingFromStats() {
+            if (!isAdmin()) { showToast('Alleen de beheerder kan uitslagen invoeren.', 'error'); return; }
+            // Per ronde herhalen: een ingevulde uitslag maakt de wedstrijd in de volgende ronde compleet
+            let total = 0;
+            for (let pass = 0; pass < 7; pass++) {
+                const list = missingScoresFromStats(computeTournamentTree());
+                if (!list.length) break;
+                list.forEach(x => { state.scores[x.round][x.index] = { s1: x.s1, s2: x.s2 }; });
+                total += list.length;
+            }
+            if (!total) { showToast('Geen ontbrekende uitslagen gevonden.'); return; }
+            await saveState();
+            renderAll();
+            showToast(`${total} uitslag(en) aangevuld uit de statistieken.`);
+        }
+        window.fillMissingFromStats = fillMissingFromStats;
+
+        function renderMatchStats(tree) {
+            const src = document.getElementById('mstats-source');
+            if (!src) return;
+            const data = state.matchStats;
+            const btn = document.getElementById('mstats-fill-btn');
+            if (!data) {
+                src.textContent = 'Nog geen statistieken geladen.';
+                btn.classList.add('hidden');
+                return;
+            }
+            let host = '';
+            try { host = new URL(data.source).hostname; } catch (e) { host = data.source || ''; }
+            const when = data.updatedAt ? new Date(data.updatedAt).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' }) : '?';
+            src.textContent = `${data.matches.length} wedstrijden · bron ${host} · bijgewerkt ${when}`;
+
+            const missing = isAdmin() ? missingScoresFromStats(tree).length : 0;
+            btn.textContent = `Vul ${missing} ontbrekende uitslag${missing === 1 ? '' : 'en'} aan`;
+            btn.classList.toggle('hidden', missing === 0);
+
+            const players = new Map();
+            let total180 = 0, n180 = 0, best = null, avgSum = 0, avgN = 0;
+            const add = (name, avg, t, opp) => {
+                const k = statsNameKey(name);
+                if (!players.has(k)) players.set(k, { name, avgs: [], t180: 0, tKnown: false });
+                const p = players.get(k);
+                if (typeof avg === 'number') {
+                    p.avgs.push(avg); avgSum += avg; avgN++;
+                    if (!best || avg > best.avg) best = { avg, name, opp };
+                }
+                if (Number.isInteger(t)) { p.t180 += t; p.tKnown = true; }
+            };
+            data.matches.forEach(m => {
+                add(m.p1, m.avg1, m.t1, m.p2);
+                add(m.p2, m.avg2, m.t2, m.p1);
+                if (Number.isInteger(m.t1) && Number.isInteger(m.t2)) { total180 += m.t1 + m.t2; n180++; }
+            });
+
+            document.getElementById('mstats-kpi-180').textContent = n180 ? total180 : '–';
+            document.getElementById('mstats-kpi-180-sub').textContent = n180 ? `gem. ${(total180 / n180).toFixed(1).replace('.', ',')} per wedstrijd` : '';
+            document.getElementById('mstats-kpi-best').textContent = best ? fmtAvg(best.avg) : '–';
+            document.getElementById('mstats-kpi-best-sub').textContent = best ? `${best.name} vs. ${best.opp}` : '';
+            document.getElementById('mstats-kpi-avg').textContent = avgN ? fmtAvg(avgSum / avgN) : '–';
+            document.getElementById('mstats-kpi-avg-sub').textContent = avgN ? `over ${avgN} spelersgemiddeldes` : '';
+
+            const list = [...players.values()];
+            const byAvg = list.filter(p => p.avgs.length)
+                .map(p => ({ ...p, mean: p.avgs.reduce((a, b) => a + b, 0) / p.avgs.length, top: Math.max(...p.avgs) }))
+                .sort((a, b) => b.mean - a.mean);
+            document.getElementById('mstats-avg-table').innerHTML = byAvg.map((p, i) => `
+                <tr class="hover:bg-slate-800/40"><td class="py-1.5 px-2 text-slate-500">${i + 1}</td><td class="py-1.5 px-2 text-slate-200">${escHtml(p.name)}</td>
+                <td class="py-1.5 px-2 text-right font-mono text-slate-400">${p.avgs.length}</td><td class="py-1.5 px-2 text-right font-mono text-white font-semibold">${fmtAvg(p.mean)}</td>
+                <td class="py-1.5 px-2 text-right font-mono text-slate-400">${fmtAvg(p.top)}</td></tr>`).join('');
+
+            const by180 = list.filter(p => p.tKnown).sort((a, b) => b.t180 - a.t180 || a.name.localeCompare(b.name));
+            const max180 = Math.max(1, ...by180.map(p => p.t180));
+            document.getElementById('mstats-180-table').innerHTML = by180.map(p => `
+                <tr class="hover:bg-slate-800/40"><td class="py-1.5 px-2 text-slate-200">${escHtml(p.name)}</td>
+                <td class="py-1.5 px-2 text-right font-mono text-white font-semibold">${p.t180}</td>
+                <td class="py-1.5 px-2"><div class="h-1.5 rounded bg-emerald-500" style="width:${Math.round(p.t180 / max180 * 100)}%"></div></td></tr>`).join('');
+        }
+
         async function init() {
             state.scheduleDate = defaultScheduleDate();
             state.scores = createInitialScores();
             renderAll();          // direct tonen
             await loadState();    // daarna Firestore laden
             await loadPicks();    // voorspellingen (pool) laden
+            await loadMatchStats(); // gemiddeldes en 180's (stats.json)
             renderAuthBar();
             renderAll();
         }
