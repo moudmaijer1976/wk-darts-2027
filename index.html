@@ -3199,7 +3199,12 @@
             switchTab('picks');
             renderCompare();
             const el = document.getElementById('picks-compare');
-            if (el && !el.classList.contains('hidden')) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+            if (el && !el.classList.contains('hidden')) setTimeout(() => {
+                // Corrigeer voor de vaste (sticky) kop, zodat titel en gekozen darter zichtbaar blijven
+                const head = document.querySelector('header');
+                const offset = (head ? head.getBoundingClientRect().height : 0) + 12;
+                window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: 'smooth' });
+            }, 50);
         }
         function mpPlayerSide(pl, cls, right) {
             if (!pl) return `<span class="text-xs text-slate-500 italic">Nog niet bekend</span>`;
