@@ -622,6 +622,11 @@
         </div>
     </div>
 
+    <!-- Voorspellingen per wedstrijd (popup bij klik op een wedstrijdkaart) -->
+    <div id="mp-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-4" onclick="if(event.target===this)closeMatchPicks()">
+        <div id="mp-body" role="dialog" aria-modal="true" class="w-full max-w-md max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-2xl"></div>
+    </div>
+
     <!-- Footer -->
     <footer class="border-t border-slate-800/80 bg-slate-950/60 py-4 px-6 mt-auto">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
@@ -1549,7 +1554,7 @@
             const p2Focus = highlightPlayerName && m.p2 && m.p2.name === highlightPlayerName;
  
             return `
-                <div id="${m.id}" class="bg-slate-900 border ${highlightPlayerName ? 'border-amber-500/40' : (m.isCompleted ? 'border-slate-700/90' : 'border-slate-800')} rounded-xl overflow-hidden shadow-md hover:border-slate-600 transition">
+                <div id="${m.id}" onclick="openMatchPicks(event, ${m.round}, ${m.index})" title="Klik voor de voorspellingen van deze wedstrijd" class="cursor-pointer bg-slate-900 border ${highlightPlayerName ? 'border-amber-500/40' : (m.isCompleted ? 'border-slate-700/90' : 'border-slate-800')} rounded-xl overflow-hidden shadow-md hover:border-slate-600 transition">
                     <!-- Speler 1 Rij -->
                     <div class="flex items-center justify-between px-2.5 py-2 border-b border-slate-800/80 ${p1Won ? 'bg-emerald-500/15' : (p1Focus ? 'bg-amber-500/10' : '')} ${p1Lost ? 'opacity-45' : ''}">
                         <div class="flex items-center gap-2 min-w-0 pr-2">
@@ -2221,6 +2226,7 @@
             renderSchedule(tree);
             renderPicks(tree);
             applyPendingFocus();
+            if (state.matchPicks) document.getElementById('mp-body').innerHTML = renderMatchPicks(state.matchPicks.r, state.matchPicks.i);
         }
  
         function switchTab(tabName) {
@@ -2373,6 +2379,8 @@
         window.pickWinner = pickWinner;
         window.setPicksRound = setPicksRound;
         window.cmpSetMode = cmpSetMode;
+        window.openMatchPicks = openMatchPicks;
+        window.closeMatchPicks = closeMatchPicks;
         window.cmpSetMe = cmpSetMe;
         window.cmpSetOpp = cmpSetOpp;
         window.cmpSetDarter = cmpSetDarter;
@@ -3157,6 +3165,113 @@
         }
 
         // ---- Inloggen -----------------------------------------------------------
+
+        // =========================================================================
+        // VOORSPELLINGEN PER WEDSTRIJD (popup bij klik op een wedstrijdkaart)
+        // Groepeert deelnemers op de winnaar die ze voor deze wedstrijd kozen.
+        // =========================================================================
+        function mpChip(name, own, sub) {
+            return `<span class="inline-flex items-baseline gap-1 px-2.5 py-1 mr-1 mb-1 rounded-full border text-xs ${own ? 'border-amber-400 text-amber-200' : 'border-slate-700 text-slate-200'} bg-slate-900">${escHtml(name)}${sub ? `<span class="text-[11px] text-slate-500">${escHtml(sub)}</span>` : ''}</span>`;
+        }
+        function mpGroup(kind, title, count, total, entries, withSub) {
+            const cls = {
+                ok: 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300',
+                bad: 'bg-rose-500/10 border-rose-500/30 text-rose-300',
+                neu: 'bg-slate-800/50 border-slate-700 text-slate-200',
+                out: 'bg-slate-950/60 border-dashed border-slate-700 text-slate-400'
+            }[kind];
+            const chips = entries.length
+                ? entries.map(e => mpChip(e.name, e.own, withSub ? e.darter : null)).join('')
+                : '<span class="text-xs text-slate-500 italic">Niemand</span>';
+            return `<div class="rounded-xl border px-3 py-2.5 mb-2.5 ${cls}">
+                <div class="flex items-center justify-between gap-2 text-xs font-bold mb-2"><span class="min-w-0 truncate">${title}</span><span class="shrink-0 tabular-nums">${total ? `${count} van ${total}` : count}</span></div>
+                <div class="flex flex-wrap">${chips}</div></div>`;
+        }
+        function mpPlayerSide(pl, cls, right) {
+            if (!pl) return `<span class="text-xs text-slate-500 italic">Nog niet bekend</span>`;
+            const flag = (COUNTRY_INFO[pl.country] || {}).flag || '';
+            return `<span class="flex items-center gap-1.5 min-w-0 text-[13px] font-semibold ${cls} ${right ? 'justify-end text-right' : ''}">${right ? '' : flag}<span class="truncate">${escHtml(pl.name)}</span>${right ? flag : ''}</span>`;
+        }
+
+        function renderMatchPicks(r, i) {
+            const tree = computeTournamentTree();
+            const m = tree[r] && tree[r][i];
+            if (!m) return '';
+            const meta = ROUNDS_META[r - 1];
+            const pts = PICK_POINTS[r - 1];
+            const title = `${meta.name}${m.quarter > 0 ? ` · Kwart ${m.quarter}` : ''}`;
+            const closeBtn = `<button onclick="closeMatchPicks()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-sm" aria-label="Sluiten">✕</button>`;
+            const canSee = isAdmin() || state.pickLocked;
+            const entries = canSee ? Object.values(state.picks)
+                .filter(pk => (pk.complete || isAdmin()) && pk.picks[r][i])
+                .map(pk => ({ name: pk.name, own: isOwnPick(pk), darter: pk.picks[r][i] }))
+                .sort((a, b) => a.name.localeCompare(b.name, 'nl')) : [];
+            const played = m.isCompleted;
+
+            let h = `<div class="flex items-start justify-between gap-3 mb-0.5"><h2 class="text-base font-bold text-white">${title}</h2>${closeBtn}</div>
+                <p class="text-xs text-slate-400">${played ? 'Wie had deze goed?' : 'Verdeling van de voorspellingen'} · ${pts} ${pts === 1 ? 'punt' : 'punten'}</p>
+                <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 my-3">
+                    ${mpPlayerSide(m.p1, played ? (m.winner === m.p1 ? 'text-emerald-400' : 'text-slate-500') : 'text-white', false)}
+                    <span class="font-mono font-bold text-lg text-white whitespace-nowrap">${played ? `${m.s1} – ${m.s2}` : '– : –'}</span>
+                    ${mpPlayerSide(m.p2, played ? (m.winner === m.p2 ? 'text-emerald-400' : 'text-slate-500') : 'text-white', true)}
+                </div>`;
+
+            if (!canSee) {
+                return h + '<p class="text-sm text-slate-400">De voorspellingen van alle deelnemers zijn te zien zodra de invoer gesloten is.</p>';
+            }
+            if (!entries.length) {
+                return h + '<p class="text-sm text-slate-400">Er zijn nog geen voorspellingen voor deze wedstrijd.</p>';
+            }
+
+            const total = entries.length;
+            const byDarter = {};
+            entries.forEach(e => { (byDarter[e.darter] = byDarter[e.darter] || []).push(e); });
+            const known = [m.p1, m.p2].filter(Boolean).map(p => p.name);
+            const groups = []; // { kind, title, list, withSub }
+
+            if (played) {
+                const loser = m.loser.name;
+                groups.push({ kind: 'ok', title: `✓ Goed · ${escHtml(m.winner.name)}`, list: byDarter[m.winner.name] || [] });
+                groups.push({ kind: 'bad', title: `✗ Fout · ${escHtml(loser)}`, list: byDarter[loser] || [] });
+                const rest = entries.filter(e => !known.includes(e.darter));
+                if (rest.length) groups.push({ kind: 'out', title: '✗ Andere winnaar', list: rest, withSub: true });
+            } else {
+                known.forEach(n => groups.push({ kind: 'neu', title: escHtml(n), list: byDarter[n] || [] }));
+                const rest = entries.filter(e => !known.includes(e.darter));
+                if (known.length === 2) {
+                    if (rest.length) groups.push({ kind: 'out', title: 'Andere winnaar (ligt eruit)', list: rest, withSub: true });
+                } else {
+                    // Tegenstander(s) nog niet bekend: elke gekozen darter kan nog in deze wedstrijd komen
+                    const restGroups = {};
+                    rest.forEach(e => { (restGroups[e.darter] = restGroups[e.darter] || []).push(e); });
+                    Object.entries(restGroups).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'nl'))
+                        .forEach(([n, list]) => groups.push({ kind: 'neu', title: escHtml(n), list }));
+                }
+                // Verdeling als balk
+                const colors = ['bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-violet-500'];
+                let ci = 0;
+                h += '<div class="flex h-2 rounded-full overflow-hidden bg-slate-800 mb-3">' + groups.map(g => {
+                    if (!g.list.length) return '';
+                    const c = g.kind === 'out' ? 'bg-slate-600' : (colors[ci++] || 'bg-slate-500');
+                    return `<span class="${c}" style="width:${(g.list.length / total * 100).toFixed(1)}%"></span>`;
+                }).join('') + '</div>';
+            }
+            h += groups.map(g => mpGroup(g.kind, g.title, g.list.length, played ? total : 0, g.list, g.withSub)).join('');
+            return h;
+        }
+
+        function openMatchPicks(event, r, i) {
+            if (event && event.target.closest('input, button, select, a')) return; // scores invoeren blijft gewoon werken
+            state.matchPicks = { r, i };
+            document.getElementById('mp-body').innerHTML = renderMatchPicks(r, i);
+            document.getElementById('mp-modal').classList.remove('hidden');
+        }
+        function closeMatchPicks() {
+            state.matchPicks = null;
+            document.getElementById('mp-modal').classList.add('hidden');
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.matchPicks) closeMatchPicks(); });
+
         const AUTH_ERRORS = {
             'auth/invalid-credential': 'E-mail of wachtwoord klopt niet.',
             'auth/wrong-password': 'E-mail of wachtwoord klopt niet.',
