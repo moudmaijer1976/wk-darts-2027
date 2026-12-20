@@ -2066,11 +2066,12 @@
         // =========================================================================
         // 6b. SPEELSCHEMA (KALENDER + DAGOVERZICHT)
         // Tijden in Nederlandse tijd (CET = GMT+1). Bron: Sporting Life / Sky Sports.
-        // Vanaf Ronde 2 is de exacte volgorde nog niet bekendgemaakt. Zodra dat zo is,
+        // Ronde 2: 20 en 21 dec ingevuld (bron: Sky Sports / Sporting Life). Vanaf 22 dec nog niet bekendgemaakt. Zodra dat zo is,
         // vul je bij die sessie 'refs' in als [ronde, wedstrijdindex], bijv. [[2, 0], [2, 5]].
         // 'expected' is het aantal wedstrijden dat in die sessie gespeeld wordt.
         // =========================================================================
         const r1 = (...idx) => idx.map(i => [1, i]);
+        const r2 = (...idx) => idx.map(i => [2, i]);
         const aft = (roundLabel, refs = [], expected = refs.length) =>
             ({ time: '13:30', label: 'Middagsessie', roundLabel, refs, expected });
         const eve = (roundLabel, refs = [], expected = refs.length, time = '20:00') =>
@@ -2086,8 +2087,8 @@
             { date: '2026-12-17', sessions: [ aft('Ronde 1', r1(35, 19, 46, 44)), eve('Ronde 1', r1(17, 22, 48, 23)) ] },
             { date: '2026-12-18', sessions: [ aft('Ronde 1', r1(51, 58, 33, 28)), eve('Ronde 1', r1(53, 57, 56, 18)) ] },
             { date: '2026-12-19', sessions: [ aft('Ronde 1', r1(55, 63, 30, 36)), eve('Ronde 1', r1(59, 15, 12, 54)) ] },
-            { date: '2026-12-20', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
-            { date: '2026-12-21', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
+            { date: '2026-12-20', sessions: [ aft('Ronde 2', r2(2, 13, 5, 1)), eve('Ronde 2', r2(3, 4, 0, 11)) ] },
+            { date: '2026-12-21', sessions: [ aft('Ronde 2', r2(9, 15, 10, 7)), eve('Ronde 2', r2(14, 12, 8, 6)) ] },
             { date: '2026-12-22', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
             { date: '2026-12-23', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
             { date: '2026-12-27', sessions: [ aft('Ronde 3', [], 3), eve('Ronde 3', [], 3) ] },
