@@ -441,7 +441,7 @@
                 <!-- Chart 1: Top 32 Seeds Status per Kwart -->
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col">
                     <h3 class="text-sm font-bold text-white mb-1">Top-32 Geplaatste Spelers per Kwart</h3>
-                    <p class="text-xs text-slate-400 mb-4">Aantal overgebleven vs. uitgeschakelde seeds</p>
+                    <p class="text-xs text-slate-400 mb-4">Aantal overgebleven vs. uitgeschakelde seeds · beweeg over (of tik op) een balk voor de namen</p>
                     <div class="relative flex-1 min-h-[240px]">
                         <canvas id="chart-seeds-quarter"></canvas>
                     </div>
@@ -499,7 +499,7 @@
                     <div class="flex items-center justify-between mb-4">
                         <div>
                             <h3 class="text-sm font-bold text-white">Voltooide Wedstrijden</h3>
-                            <p class="text-xs text-slate-400">Overzicht van alle gespeelde partijen in het schema</p>
+                            <p class="text-xs text-slate-400">Laatst gespeelde wedstrijd bovenaan</p>
                         </div>
                         <span id="completed-table-badge" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-mono font-semibold">0 duels</span>
                     </div>
@@ -1692,6 +1692,7 @@
             const eliminatedSeeds = [];
             const activeSeedsByQuarter = { 1: 0, 2: 0, 3: 0, 4: 0 };
             const outSeedsByQuarter = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            const seedNamesByQuarter = { active: { 1: [], 2: [], 3: [], 4: [] }, out: { 1: [], 2: [], 3: [], 4: [] } };
  
             INITIAL_R1_MATCHES.forEach(m => {
                 const seededPlayer = m.p1.seed ? m.p1 : (m.p2.seed ? m.p2 : null);
@@ -1700,8 +1701,10 @@
                     if (isEliminated) {
                         eliminatedSeeds.push(seededPlayer);
                         outSeedsByQuarter[m.q]++;
+                        seedNamesByQuarter.out[m.q].push(seededPlayer);
                     } else {
                         activeSeedsByQuarter[m.q]++;
+                        seedNamesByQuarter.active[m.q].push(seededPlayer);
                     }
                 }
             });
@@ -1746,9 +1749,9 @@
             if (completedMatches.length === 0) {
                 compBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 italic">Nog geen uitslagen ingevuld</td></tr>`;
             } else {
-                compBody.innerHTML = [...completedMatches].reverse().map(m => `
+                compBody.innerHTML = sortCompletedNewestFirst(completedMatches).map(m => `
                     <tr class="hover:bg-slate-800/40">
-                        <td class="py-2.5 px-3 text-slate-400">${ROUNDS_META[m.round - 1].name}</td>
+                        <td class="py-2.5 px-3 text-slate-400">${ROUNDS_META[m.round - 1].name}${matchPlayedLabel(m) ? `<div class="text-[10px] text-slate-500">${matchPlayedLabel(m)}</div>` : ''}</td>
                         <td class="py-2.5 px-3 ${m.winner === m.p1 ? 'font-bold text-emerald-400' : 'text-slate-400'}">
                             ${m.p1.seed ? `(${m.p1.seed}) ` : ''}${m.p1.name}
                         </td>
@@ -1762,10 +1765,39 @@
                 `).join('');
             }
  
-            updateCharts(activeSeedsByQuarter, outSeedsByQuarter, completedMatches);
+            updateCharts(activeSeedsByQuarter, outSeedsByQuarter, completedMatches, seedNamesByQuarter);
         }
  
-        function updateCharts(activeSeedsByQuarter, outSeedsByQuarter, completedMatches) {
+        // Speelmoment van een wedstrijd volgens SCHEDULE_DAYS: { pos, date, label } of null.
+        // pos = volgnummer in het speelschema (dag, sessie, wedstrijd), hoger = later gespeeld.
+        function getMatchSlot(round, index) {
+            let pos = 0;
+            for (const day of SCHEDULE_DAYS) {
+                for (const s of day.sessions) {
+                    for (const [r, i] of s.refs) {
+                        if (r === round && i === index) return { pos, date: day.date, label: s.label };
+                        pos++;
+                    }
+                }
+            }
+            return null;
+        }
+ 
+        // Nieuwste eerst: eerst op ronde (rondes worden na elkaar gespeeld), dan op plek in het
+        // speelschema. Wedstrijden zonder plek in het schema (nog geen 'refs') staan bovenaan hun ronde.
+        function sortCompletedNewestFirst(matches) {
+            const key = m => { const slot = getMatchSlot(m.round, m.index); return slot ? slot.pos : Infinity; };
+            return [...matches].sort((a, b) => (b.round - a.round) || (key(b) - key(a)) || (b.index - a.index));
+        }
+ 
+        function matchPlayedLabel(m) {
+            const slot = getMatchSlot(m.round, m.index);
+            if (!slot) return '';
+            const d = parseDateKey(slot.date).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+            return `${d} · ${slot.label === 'Middagsessie' ? 'middag' : 'avond'}`;
+        }
+ 
+        function updateCharts(activeSeedsByQuarter, outSeedsByQuarter, completedMatches, seedNamesByQuarter) {
             if (typeof Chart === 'undefined') return;
  
             Chart.defaults.color = '#94a3b8';
@@ -1801,7 +1833,19 @@
                             y: { stacked: true, max: 8, ticks: { stepSize: 2 }, grid: { color: '#1e293b' } }
                         },
                         plugins: {
-                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                            tooltip: {
+                                mode: 'index',
+                                callbacks: {
+                                    title: items => items.length ? items[0].label : '',
+                                    label: item => `${item.dataset.label}: ${item.raw}`,
+                                    afterLabel: item => {
+                                        const q = item.dataIndex + 1;
+                                        const list = (item.datasetIndex === 0 ? seedNamesByQuarter.active : seedNamesByQuarter.out)[q] || [];
+                                        return [...list].sort((a, b) => a.seed - b.seed).map(p => `   (${p.seed}) ${p.name}`);
+                                    }
+                                }
+                            }
                         }
                     }
                 });
