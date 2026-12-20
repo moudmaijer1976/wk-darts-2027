@@ -830,6 +830,8 @@
             // Zoek & Focus state
             searchQuery: '',
             scheduleDate: null, // Gekozen speeldag in het Speelschema (YYYY-MM-DD)
+            scheduleOverrides: {}, // Volgorde per sessie uit Firestore (settings/schedule)
+            scheduleEdit: null, // Sessie die de beheerder nu bewerkt (datum|sessienr)
             selectedPlayerName: null, // Exacte naam voor focus-modus
             focusMode: false,
             // Voorspellingen (pool)
@@ -1773,8 +1775,9 @@
         function getMatchSlot(round, index) {
             let pos = 0;
             for (const day of SCHEDULE_DAYS) {
-                for (const s of day.sessions) {
-                    for (const [r, i] of s.refs) {
+                for (let sIdx = 0; sIdx < day.sessions.length; sIdx++) {
+                    const s = day.sessions[sIdx];
+                    for (const [r, i] of sessionRefs(day, sIdx)) {
                         if (r === round && i === index) return { pos, date: day.date, label: s.label };
                         pos++;
                     }
@@ -2066,11 +2069,12 @@
         // =========================================================================
         // 6b. SPEELSCHEMA (KALENDER + DAGOVERZICHT)
         // Tijden in Nederlandse tijd (CET = GMT+1). Bron: Sporting Life / Sky Sports.
-        // Vanaf Ronde 2 is de exacte volgorde nog niet bekendgemaakt. Zodra dat zo is,
+        // Ronde 2: 20 en 21 dec ingevuld (bron: Sky Sports / Sporting Life). Vanaf 22 dec nog niet bekendgemaakt. Zodra dat zo is,
         // vul je bij die sessie 'refs' in als [ronde, wedstrijdindex], bijv. [[2, 0], [2, 5]].
         // 'expected' is het aantal wedstrijden dat in die sessie gespeeld wordt.
         // =========================================================================
         const r1 = (...idx) => idx.map(i => [1, i]);
+        const r2 = (...idx) => idx.map(i => [2, i]);
         const aft = (roundLabel, refs = [], expected = refs.length) =>
             ({ time: '13:30', label: 'Middagsessie', roundLabel, refs, expected });
         const eve = (roundLabel, refs = [], expected = refs.length, time = '20:00') =>
@@ -2086,8 +2090,8 @@
             { date: '2026-12-17', sessions: [ aft('Ronde 1', r1(35, 19, 46, 44)), eve('Ronde 1', r1(17, 22, 48, 23)) ] },
             { date: '2026-12-18', sessions: [ aft('Ronde 1', r1(51, 58, 33, 28)), eve('Ronde 1', r1(53, 57, 56, 18)) ] },
             { date: '2026-12-19', sessions: [ aft('Ronde 1', r1(55, 63, 30, 36)), eve('Ronde 1', r1(59, 15, 12, 54)) ] },
-            { date: '2026-12-20', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
-            { date: '2026-12-21', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
+            { date: '2026-12-20', sessions: [ aft('Ronde 2', r2(2, 13, 5, 1)), eve('Ronde 2', r2(3, 4, 0, 11)) ] },
+            { date: '2026-12-21', sessions: [ aft('Ronde 2', r2(9, 15, 10, 7)), eve('Ronde 2', r2(14, 12, 8, 6)) ] },
             { date: '2026-12-22', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
             { date: '2026-12-23', sessions: [ aft('Ronde 2', [], 4), eve('Ronde 2', [], 4) ] },
             { date: '2026-12-27', sessions: [ aft('Ronde 3', [], 3), eve('Ronde 3', [], 3) ] },
@@ -2105,6 +2109,149 @@
             const [y, m, d] = key.split('-').map(Number);
             return new Date(y, m - 1, d);
         }
+        // ---- Volgorde per sessie, door de beheerder in te vullen ----------------
+        // Opgeslagen in Firestore: settings/schedule = { sessions: { 'datum|sessienr': ['ronde-index', ...] } }.
+        // Een ingevulde sessie gaat vóór de 'refs' hierboven in de code.
+        function sessionKey(day, sIdx) { return `${day.date}|${sIdx}`; }
+        function sessionRefs(day, sIdx) {
+            const o = state.scheduleOverrides && state.scheduleOverrides[sessionKey(day, sIdx)];
+            return o || day.sessions[sIdx].refs;
+        }
+        function parseRefList(list) {
+            if (!Array.isArray(list)) return null;
+            const out = [];
+            for (const v of list) {
+                const m = /^(\d)-(\d{1,2})$/.exec(String(v));
+                if (!m) return null;
+                const r = Number(m[1]), i = Number(m[2]);
+                if (r < 1 || r > 7 || i >= ROUNDS_META[r - 1].matchCount) return null;
+                out.push([r, i]);
+            }
+            return out;
+        }
+        // Rondes die in een sessie gespeeld kunnen worden, afgeleid van het label (bv. 'Ronde 3 / Laatste 16')
+        function sessionRounds(s) {
+            const label = s.roundLabel.toLowerCase();
+            const rounds = ROUNDS_META.filter(m => label.includes(m.name.toLowerCase())).map(m => m.round);
+            return rounds.length ? rounds : [2, 3, 4, 5, 6, 7];
+        }
+        function sideLabel(tree, r, i, side) {
+            const m = tree[r][i];
+            const p = side === 1 ? m.p1 : m.p2;
+            if (p) return p.name;
+            if (r === 1) return '?';
+            const prev = tree[r - 1][i * 2 + (side === 1 ? 0 : 1)];
+            const n = x => x ? (x.name.split(' ').slice(1).join(' ') || x.name) : '?';
+            return `winnaar ${n(prev.p1)}/${n(prev.p2)}`;
+        }
+        // Waar staat een wedstrijd al ingepland (behalve in deze sessie)?
+        function plannedElsewhere(r, i, exceptKey) {
+            for (const day of SCHEDULE_DAYS) {
+                for (let sIdx = 0; sIdx < day.sessions.length; sIdx++) {
+                    if (sessionKey(day, sIdx) === exceptKey) continue;
+                    if (sessionRefs(day, sIdx).some(([a, b]) => a === r && b === i)) {
+                        return `${parseDateKey(day.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} ${day.sessions[sIdx].label === 'Middagsessie' ? 'middag' : 'avond'}`;
+                    }
+                }
+            }
+            return '';
+        }
+        async function loadScheduleOverrides() {
+            try {
+                const snap = await getDoc(doc(db, 'settings', 'schedule'));
+                const sessions = snap.exists() ? snap.data().sessions : null;
+                const out = {};
+                if (sessions && typeof sessions === 'object') {
+                    Object.entries(sessions).forEach(([k, list]) => {
+                        const refs = parseRefList(list);
+                        if (refs) out[k] = refs;
+                    });
+                }
+                state.scheduleOverrides = out;
+            } catch (e) {
+                console.error('Speelschema laden mislukt:', e);
+            }
+        }
+        function startScheduleEdit(key) {
+            if (!isAdmin()) return;
+            state.scheduleEdit = key;
+            renderSchedule(computeTournamentTree());
+        }
+        function cancelScheduleEdit() {
+            state.scheduleEdit = null;
+            renderSchedule(computeTournamentTree());
+        }
+        async function writeScheduleOverrides(next) {
+            const payload = {};
+            Object.entries(next).forEach(([k, refs]) => { payload[k] = refs.map(([r, i]) => `${r}-${i}`); });
+            await setDoc(doc(db, 'settings', 'schedule'), { sessions: payload, updatedAt: serverTimestamp() });
+            state.scheduleOverrides = next;
+        }
+        async function saveScheduleEdit(key) {
+            if (!isAdmin()) { showToast('Alleen de beheerder kan het speelschema aanpassen.', 'error'); return; }
+            const vals = [...document.querySelectorAll(`[data-sched-slot="${key}"]`)].map(el => el.value).filter(Boolean);
+            if (new Set(vals).size !== vals.length) { showToast('Een wedstrijd staat twee keer in deze sessie.', 'error'); return; }
+            const refs = parseRefList(vals);
+            if (!refs) { showToast('Ongeldige keuze.', 'error'); return; }
+            const next = { ...state.scheduleOverrides };
+            if (refs.length) next[key] = refs; else delete next[key];
+            try {
+                await writeScheduleOverrides(next);
+                state.scheduleEdit = null;
+                showToast('Volgorde opgeslagen.', 'success');
+                renderAll();
+            } catch (e) {
+                console.error(e);
+                showToast('Opslaan mislukt: ' + (e.code || e.message), 'error');
+            }
+        }
+        async function resetScheduleEdit(key) {
+            if (!isAdmin()) return;
+            const next = { ...state.scheduleOverrides };
+            delete next[key];
+            try {
+                await writeScheduleOverrides(next);
+                state.scheduleEdit = null;
+                showToast('Sessie teruggezet naar de standaard.', 'success');
+                renderAll();
+            } catch (e) {
+                showToast('Opslaan mislukt: ' + (e.code || e.message), 'error');
+            }
+        }
+        function buildScheduleEditor(tree, day, sIdx) {
+            const s = day.sessions[sIdx];
+            const key = sessionKey(day, sIdx);
+            const current = sessionRefs(day, sIdx);
+            const slots = Math.max(s.expected, current.length);
+            const options = sessionRounds(s).flatMap(r => tree[r].map(m => {
+                const where = plannedElsewhere(r, m.index, key);
+                const label = `${ROUNDS_META[r - 1].short} · ${sideLabel(tree, r, m.index, 1)} – ${sideLabel(tree, r, m.index, 2)}${where ? ` (staat al op ${where})` : ''}`;
+                return { value: `${r}-${m.index}`, label };
+            }));
+            const select = n => {
+                const cur = current[n] ? `${current[n][0]}-${current[n][1]}` : '';
+                return `
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 text-right text-xs font-mono text-slate-500">${n + 1}.</span>
+                        <select data-sched-slot="${key}" class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400">
+                            <option value="">— nog niet bekend —</option>
+                            ${options.map(o => `<option value="${o.value}" ${o.value === cur ? 'selected' : ''}>${escHtml(o.label)}</option>`).join('')}
+                        </select>
+                    </div>`;
+            };
+            const hasOverride = Boolean(state.scheduleOverrides[key]);
+            return `
+                <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-2">
+                    <p class="text-[11px] text-slate-400 mb-1">Kies de wedstrijden in de volgorde waarin ze gespeeld worden. Lege regels worden overgeslagen.</p>
+                    ${Array.from({ length: slots }, (_, n) => select(n)).join('')}
+                    <div class="flex flex-wrap gap-2 pt-2">
+                        <button onclick="saveScheduleEdit('${key}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition">Opslaan</button>
+                        <button onclick="cancelScheduleEdit()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-semibold hover:bg-slate-700 transition">Annuleren</button>
+                        ${hasOverride ? `<button onclick="resetScheduleEdit('${key}')" class="ml-auto px-3 py-1.5 rounded-lg bg-slate-800 text-rose-300 text-xs font-semibold hover:bg-slate-700 transition">Terugzetten naar standaard</button>` : ''}
+                    </div>
+                </div>`;
+        }
+ 
         function getScheduleDay(key) { return SCHEDULE_DAYS.find(d => d.date === key) || null; }
  
         // Vandaag als het een speeldag is, anders de eerstvolgende speeldag (of de laatste)
@@ -2117,9 +2264,10 @@
         function getDayStats(day, tree) {
             let total = 0;
             let played = 0;
-            day.sessions.forEach(s => {
-                total += Math.max(s.expected, s.refs.length);
-                s.refs.forEach(([r, i]) => { if (tree[r][i].isCompleted) played++; });
+            day.sessions.forEach((s, sIdx) => {
+                const refs = sessionRefs(day, sIdx);
+                total += Math.max(s.expected, refs.length);
+                refs.forEach(([r, i]) => { if (tree[r][i].isCompleted) played++; });
             });
             return { total, played };
         }
@@ -2200,8 +2348,10 @@
                 ? `<button onclick="selectScheduleDate('${target.date}')" class="${navClass} bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700">${label}</button>`
                 : `<button disabled class="${navClass} bg-slate-900 border-slate-800 text-slate-600 cursor-not-allowed">${label}</button>`;
  
-            const sessionsHtml = day.sessions.map(s => {
-                const matches = s.refs.map(([r, i]) => tree[r][i]);
+            const sessionsHtml = day.sessions.map((s, sIdx) => {
+                const key = sessionKey(day, sIdx);
+                const editing = isAdmin() && state.scheduleEdit === key;
+                const matches = sessionRefs(day, sIdx).map(([r, i]) => tree[r][i]);
                 const sPlayed = matches.filter(m => m.isCompleted).length;
                 const sTotal = Math.max(s.expected, matches.length);
                 const missing = Math.max(0, s.expected - matches.length);
@@ -2231,9 +2381,11 @@
                             <span class="text-sm font-bold text-white">${s.label}</span>
                             <span class="text-xs text-slate-400">${s.roundLabel}</span>
                             <span class="ml-auto text-[11px] font-mono text-slate-400">${sPlayed}/${sTotal} gespeeld</span>
+                            ${isAdmin() && !editing ? `<button onclick="startScheduleEdit('${key}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-semibold hover:bg-amber-500/25 transition">Volgorde ${matches.length ? 'aanpassen' : 'invullen'}</button>` : ''}
                         </div>
+                        ${editing ? buildScheduleEditor(tree, day, sIdx) : `
                         ${matches.length > 0 ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">${cards}</div>` : ''}
-                        ${placeholder}
+                        ${placeholder}`}
                     </div>
                 `;
             }).join('<div class="h-px bg-slate-800"></div>');
@@ -3449,6 +3601,10 @@
         window.logout = logout;
         window.startOwnPick = startOwnPick;
         window.toggleLock = toggleLock;
+        window.startScheduleEdit = startScheduleEdit;
+        window.cancelScheduleEdit = cancelScheduleEdit;
+        window.saveScheduleEdit = saveScheduleEdit;
+        window.resetScheduleEdit = resetScheduleEdit;
         window.unlockPick = unlockPick;
         window.submitPick = submitPick;
         window.discardLocalPick = discardLocalPick;
@@ -3459,6 +3615,7 @@
             state.scores = createInitialScores();
             renderAll();          // direct tonen
             await loadState();    // daarna Firestore laden
+            await loadScheduleOverrides(); // volgorde per sessie (beheerder)
             await loadPicks();    // voorspellingen (pool) laden
             renderAuthBar();
             renderAll();
