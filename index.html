@@ -843,7 +843,8 @@
             picksSubmitArm: false,
             picksDiscardArm: false,
             pickLocked: false, // invoer voorspellingen gesloten (settings/lock)
-            cmp: { mode: 'h2h', me: null, opp: null, darter: '' } // tab Vergelijken
+            cmp: { mode: 'h2h', me: null, opp: null, darter: '' }, // tab Vergelijken
+            cmpReturn: null // { tab, scrollY, match } als je via een darternaam in de popup naar het darter-pad bent gesprongen
         };
  
         let charts = {
@@ -2426,6 +2427,8 @@
         }
  
         function switchTab(tabName) {
+            // Zelf van tab wisselen maakt de terugknop van het darter-pad overbodig
+            if (state.cmpReturn && tabName !== 'picks') state.cmpReturn = null;
             state.activeTab = tabName;
  
             ['bracket', 'schedule', 'dashboard', 'dutch', 'picks'].forEach(t => {
@@ -2578,6 +2581,7 @@
         window.openMatchPicks = openMatchPicks;
         window.closeMatchPicks = closeMatchPicks;
         window.mpGoPath = mpGoPath;
+        window.cmpGoBack = cmpGoBack;
         window.cmpSetMe = cmpSetMe;
         window.cmpSetOpp = cmpSetOpp;
         window.cmpSetDarter = cmpSetDarter;
@@ -3195,7 +3199,7 @@
             if (pool.length < 2) {
                 const show = isAdmin() || state.pickLocked;
                 el.classList.toggle('hidden', !show);
-                el.innerHTML = show ? '<h2 class="text-lg font-bold text-white mb-1">🔍 Vergelijken</h2><p class="text-xs text-slate-500">Vergelijken kan zodra minstens 2 voorspellingen compleet zijn.</p>' : '';
+                el.innerHTML = show ? cmpBackBtn() + '<h2 class="text-lg font-bold text-white mb-1">🔍 Vergelijken</h2><p class="text-xs text-slate-500">Vergelijken kan zodra minstens 2 voorspellingen compleet zijn.</p>' : '';
                 return;
             }
             el.classList.remove('hidden');
@@ -3209,7 +3213,7 @@
             const modeBtn = (m, label) => `<button onclick="cmpSetMode('${m}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${c.mode === m ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
             const ownKey = myPickKey();
 
-            let h = `<div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+            let h = cmpBackBtn() + `<div class="flex items-center justify-between gap-3 flex-wrap mb-3">
                 <h2 class="text-lg font-bold text-white">🔍 Vergelijken</h2>
                 <div class="flex gap-2">${modeBtn('h2h', 'Head-to-head')}${modeBtn('path', 'Darter-pad')}</div></div>
                 <div class="flex flex-wrap items-center gap-2 mb-4">
@@ -3389,6 +3393,12 @@
             return `<button type="button" onclick="mpGoPath('${encodeURIComponent(name).replace(/'/g, '%27')}')" title="Bekijk het darter-pad van ${escHtml(name)}" class="min-w-0 truncate underline decoration-dotted decoration-slate-500 underline-offset-4 hover:decoration-current ${cls}">${escHtml(name)}</button>`;
         }
         function mpGoPath(enc) {
+            // Onthoud waar je vandaan kwam, zodat 'Terug' (knop of browser-terug) je daar weer neerzet
+            const from = { tab: state.activeTab, scrollY: window.scrollY, match: state.matchPicks ? { ...state.matchPicks } : null };
+            if (from.tab !== 'picks') {
+                state.cmpReturn = from;
+                try { history.pushState({ darterPad: true }, ''); from.pushed = true; } catch (e) { /* geen history: alleen de knop werkt */ }
+            }
             closeMatchPicks();
             state.cmp.mode = 'path';
             state.cmp.darter = decodeURIComponent(enc);
@@ -3402,6 +3412,31 @@
                 window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: 'smooth' });
             }, 50);
         }
+        const TAB_LABELS = { bracket: 'Bracket', schedule: 'Speelschema', dashboard: 'Dashboard', dutch: 'Team NL', picks: 'Voorspellingen' };
+        function cmpBackBtn() {
+            const ret = state.cmpReturn;
+            if (!ret) return '';
+            return `<button type="button" onclick="cmpGoBack()" class="inline-flex items-center gap-1.5 mb-3 px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-bold transition">← Terug naar ${TAB_LABELS[ret.tab] || 'vorige tab'}</button>`;
+        }
+        // Knop: gebruik browser-terug als we een stap hebben toegevoegd, zodat knop en browser hetzelfde doen
+        function cmpGoBack() {
+            const ret = state.cmpReturn;
+            if (!ret) return;
+            if (ret.pushed && history.state && history.state.darterPad) history.back();
+            else cmpRestore();
+        }
+        function cmpRestore() {
+            const ret = state.cmpReturn;
+            if (!ret) return;
+            state.cmpReturn = null;
+            switchTab(ret.tab);
+            window.scrollTo({ top: ret.scrollY, behavior: 'auto' });
+            if (ret.match) openMatchPicks(null, ret.match.r, ret.match.i);
+        }
+        window.addEventListener('popstate', () => {
+            if (state.cmpReturn) cmpRestore();
+            else if (state.matchPicks) closeMatchPicks();
+        });
         function mpPlayerSide(pl, cls, right) {
             if (!pl) return `<span class="text-xs text-slate-500 italic">Nog niet bekend</span>`;
             const flag = (COUNTRY_INFO[pl.country] || {}).flag || '';
