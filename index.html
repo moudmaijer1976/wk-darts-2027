@@ -1048,6 +1048,22 @@
             pendingFocusId = null;
         }
  
+        // Wijziging in een scoreveld pas na de focuswissel verwerken.
+        // Waarom: op Android springt de 'volgende'-toets (->|) van het toetsenbord zelf naar het
+        // volgende veld, zonder Tab-toetsaanslag. onchange vuurt tijdens die wissel; een directe
+        // renderAll() bouwt de kaarten opnieuw op en gooit het veld dat net de focus kreeg weg.
+        // Dan sluit het toetsenbord en springt de pagina. Daarom: eerst de wissel laten gebeuren,
+        // onthouden welk scoreveld nu de focus heeft, en dat na het opnieuw tekenen terugzetten.
+        function queueScoreChange(round, index, playerNum, rawValue) {
+            setTimeout(() => {
+                const act = document.activeElement;
+                if (!pendingFocusId && act && act.tagName === 'INPUT' && act.id && act.id.startsWith('inp-')) {
+                    pendingFocusId = act.id;
+                }
+                updateMatchScore(round, index, playerNum, rawValue);
+            }, 0);
+        }
+
         // Volgende/vorige invulbare scoreveld in dezelfde tab, in de getoonde volgorde
         // (speler 1 -> speler 2 -> volgende wedstrijd, ook over sessies/rondes heen)
         function findAdjacentScoreInput(el, dir) {
@@ -1569,7 +1585,7 @@
                             value="${m.s1 !== null ? m.s1 : ''}"
                             placeholder="-"
                             ${!canEdit || !isAdmin() ? 'disabled' : ''}
-                            onchange="updateMatchScore(${m.round}, ${m.index}, 1, this.value)"
+                            onchange="queueScoreChange(${m.round}, ${m.index}, 1, this.value)"
                             class="w-9 h-7 text-center font-mono text-xs font-bold rounded-lg border ${p1Won ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-white border-slate-700 focus:border-emerald-400'} disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none">
                     </div>
  
@@ -1584,7 +1600,7 @@
                             value="${m.s2 !== null ? m.s2 : ''}"
                             placeholder="-"
                             ${!canEdit || !isAdmin() ? 'disabled' : ''}
-                            onchange="updateMatchScore(${m.round}, ${m.index}, 2, this.value)"
+                            onchange="queueScoreChange(${m.round}, ${m.index}, 2, this.value)"
                             class="w-9 h-7 text-center font-mono text-xs font-bold rounded-lg border ${p2Won ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-950 text-white border-slate-700 focus:border-emerald-400'} disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none">
                     </div>
                 </div>
@@ -2552,6 +2568,7 @@
         window.updateMatchScore = updateMatchScore;
         window.saveQuickDropdownScore = saveQuickDropdownScore;
         window.handleScoreKey = handleScoreKey;
+        window.queueScoreChange = queueScoreChange;
  
         window.switchTab = switchTab;
         window.setQuarterFilter = setQuarterFilter;
